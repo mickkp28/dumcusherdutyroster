@@ -292,9 +292,11 @@ td.trn{background:var(--amber-soft)!important;color:var(--amber)}
 .pm-bar{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:12px 16px;padding-top:max(14px,env(safe-area-inset-top,0px));font-size:18px;font-weight:700}
 .pm-bar button{background:rgba(255,255,255,.16);color:#fff;border-radius:50%;width:40px;height:40px;font-size:18px}
 #pdfPages{flex:1;overflow:auto;padding:0 12px 10px;-webkit-overflow-scrolling:touch}
-#pdfPages img{display:block;width:100%;min-width:640px;background:#fff;margin:0 0 12px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#pdfPages img{display:block;width:100%;min-width:0;cursor:zoom-in;background:#fff;margin:0 0 12px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .pm-foot{display:grid;gap:8px;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));background:rgba(8,11,22,.55)}
-.pm-foot .btn.sec{color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2)}
+.pm-foot .btn.sec,#pdfModal .pm-foot .btn.sec{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);box-shadow:none}
+.pm-hint{color:rgba(255,255,255,.82);font-size:13px;text-align:center;padding:0 16px 8px}
+#pdfPages.zoom img{width:1500px;max-width:none;cursor:zoom-out}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:rgba(20,24,40,.88);color:#fff;padding:12px 18px;border-radius:16px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;max-width:88%;text-align:center;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .ver{color:var(--mute);opacity:.7;font-size:11px;text-align:center;margin:-8px 0 18px}
@@ -585,7 +587,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 14 · 7 Dec 2026</div>
+  <div class="ver">Version 15 · 7 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -605,7 +607,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 14 · 7 Dec 2026</div>
+  <div class="ver">Version 15 · 7 Dec 2026</div>
 </section>
 
 </div>
@@ -640,6 +642,7 @@ html,:root{color-scheme:light only}
 
 <div id="pdfModal" hidden>
   <div class="pm-bar"><span>PDF Preview 预览</span><button id="pdfClose" type="button" aria-label="Close">✕</button></div>
+  <div class="pm-hint">Tap the page to zoom in / out 点击页面放大·缩小</div>
   <div id="pdfPages"></div>
   <div class="pm-foot">
     <button class="btn" id="pdfShare" type="button">Save / Share 保存·分享<small>Send to WhatsApp, Files and more</small></button>
@@ -1425,9 +1428,10 @@ function renderPdfCanvases(res){
   }
   // rows: bands + blocks
   var items=[],totalRows=0,nBands=0;
-  function pushBlock(zh,en,e1,e2,tint){
+  var zi=0;
+  function pushBlock(zh,en,e1,e2,tint,ph){
     var n=Math.max(1,Math.ceil(Math.max(e1.length,e2.length)/2));
-    items.push({k:'blk',zh:zh,en:en,e1:e1,e2:e2,n:n,tint:tint});totalRows+=n;
+    items.push({k:'blk',zh:zh,en:en,e1:e1,e2:e2,n:n,tint:tint,ph:ph,z:zi++%2});totalRows+=n;
   }
   PHASE_ORDER.forEach(function(ph){
     var ds=VD.filter(function(d){return bandOf(d)===ph;});
@@ -1436,25 +1440,25 @@ function renderPdfCanvases(res){
     if(ph==='pre'){
       [['队长','TL',0],['副队长','ATL',1]].forEach(function(r){
         var mk=function(R){return R&&R.names[r[2]]?[{t:R.names[r[2]]}]:[];};
-        pushBlock(r[0],r[1],mk(R1),mk(R2),BC.pre[1]);
+        pushBlock(r[0],r[1],mk(R1),mk(R2),BC.pre[1],'pre');
       });
     }
-    ds.forEach(function(d){pushBlock(d.zh,d.short||d.en,entries(R1,d),entries(R2,d),BC[ph][1]);});
+    ds.forEach(function(d){pushBlock(d.zh,d.short||d.en,entries(R1,d),entries(R2,d),BC[ph][1],ph);});
   });
   // remarks strip text (measured first so the table can be sized to leave room)
   var g0=newPage().g,stripCols=[R1,R2].map(function(R,i){
     var sid=i?'s2':'s1',lines=[],head,bad=false;
-    if(!R){return {head:sessionTitle(sid)+' — not generated',lines:[],bad:false};}
+    if(!R){return {head:sessionTitle(sid)+' — not generated 未生成',lines:[],bad:false,none:true};}
     var fails=R.checks.filter(function(c){return !c.pass;});bad=fails.length>0;
     head=sessionTitle(sid)+' · Auto-Check '+(R.checks.length-fails.length)+'/'+R.checks.length+(bad?' ⚠':' PASS ✓');
     var notes=R.notes.filter(function(n){return n.type!=='info';}).map(function(n){return clean(n.text);});
     fails.forEach(function(c){notes.unshift('CHECK '+c.n+' FAIL: '+clean(c.title));});
-    f(g0,19,'400');
+    f(g0,20,'400');
     notes.forEach(function(t){wrapT(g0,'• '+t,(W-2*M-30)/2-24).forEach(function(l){lines.push(l);});});
     if(lines.length>5){var extra=lines.length-4;lines=lines.slice(0,4);lines.push('… more remarks in the app 更多备注见应用');}
     return {head:head,lines:lines,bad:bad};
   });
-  var stripLines=Math.max(stripCols[0].lines.length,stripCols[1].lines.length),STRIPH=62+stripLines*26;
+  var stripLines=Math.max(stripCols[0].lines.length,stripCols[1].lines.length),STRIPH=62+stripLines*27;
   pages.length=0;
   newPage();
   function header(first){
@@ -1485,7 +1489,7 @@ function renderPdfCanvases(res){
   }
   header(true);
   // size the rows so everything fits on one page when it can
-  var avail=H-M-34-cur.y-nBands*BANDH-STRIPH-46,RH=Math.max(30,Math.min(52,Math.floor(avail/totalRows)));
+  var avail=H-M-34-cur.y-nBands*BANDH-STRIPH-46,RH=Math.max(26,Math.min(52,Math.floor(avail/totalRows))),NS=Math.min(25,Math.floor(RH*0.74)),LS=Math.min(22,Math.floor(RH*0.7));
   var tableTop=cur.hy;
   function closeTable(){ // outer frame + the thick session divider
     var g=cur.g;g.strokeStyle=INK;g.lineWidth=3;g.strokeRect(X0,tableTop,W-2*M,cur.y-tableTop);
@@ -1504,25 +1508,26 @@ function renderPdfCanvases(res){
     g.fillStyle=it.tint;g.fillRect(X0,y,LABW,h);
     g.strokeStyle=LINE;g.lineWidth=1.5;g.strokeRect(X0,y,LABW,h);
     g.textAlign='left';g.fillStyle=INK;
-    var lab=it.zh+'  '+it.en,sz=fit(g,lab,LABW-24,22,'700',15);f(g,sz,'700');
+    var lab=it.zh+'  '+it.en,sz=fit(g,lab,LABW-24,LS,'700',13);f(g,sz,'700');
     g.fillText(it.zh,X0+12,y+h/2+8);var zw=g.measureText(it.zh+'  ').width;
     f(g,Math.max(14,sz-3),'500');g.fillStyle='#2b3648';
     var ew=LABW-24-zw,es=fit(g,it.en,ew,Math.max(14,sz-3),'500',13);f(g,es,'500');g.fillText(it.en,X0+12+zw,y+h/2+8);
     [it.e1,it.e2].forEach(function(es2,si){
       for(var r=0;r<it.n;r++)for(var c=0;c<2;c++){
         var e=es2[r*2+c],cx=X0+LABW+(si*2+c)*CW,cy=y+r*RH;
-        g.fillStyle=e?'#fff':GREY;g.fillRect(cx,cy,CW,RH);
+        g.fillStyle=e?(it.z?it.tint:'#fff'):GREY;g.fillRect(cx,cy,CW,RH);
         g.strokeStyle=LINE;g.lineWidth=1.5;g.strokeRect(cx,cy,CW,RH);
-        if(e){g.textAlign='left';var s2=fit(g,e.t,CW-24,25,'600',16);f(g,s2,'600');g.fillStyle=e.bad?'#c62828':INK;g.fillText(e.t,cx+12,cy+RH/2+s2*0.33);}
+        if(e){g.textAlign='left';var s2=fit(g,e.t,CW-24,NS,'600',14);f(g,s2,'600');g.fillStyle=e.bad?'#c62828':INK;g.fillText(e.t,cx+12,cy+RH/2+s2*0.34);}
       }
     });
+    g.strokeStyle='#8c98ad';g.lineWidth=2.5;g.beginPath();g.moveTo(X0,y+h);g.lineTo(X0+W-2*M,y+h);g.stroke();
     cur.y+=h;
   });
   closeTable();
   // legend + remarks strip (small)
   var g=cur.g,y=cur.y+12;
   if(y+STRIPH+30>H-M){newPage();g=cur.g;y=M;}
-  g.textAlign='left';f(g,18,'400');g.fillStyle='#51607a';
+  g.textAlign='left';f(g,20,'400');g.fillStyle='#51607a';
   g.fillText('Numbers = position (After Prayer #, Offering Box, Standby) · (T) = intern training · (新人) = intern · grey = not needed',M,y+16);
   y+=30;
   var sw=(W-2*M-30)/2;
@@ -1530,9 +1535,9 @@ function renderPdfCanvases(res){
     var x=M+i*(sw+30);
     g.fillStyle=c.bad?'#fdeaea':'#f6f8fb';g.fillRect(x,y,sw,STRIPH);g.strokeStyle=c.bad?'#e08a8a':LINE;g.lineWidth=1.5;g.strokeRect(x,y,sw,STRIPH);
     g.textAlign='left';f(g,21,'800');g.fillStyle=c.bad?'#b3261e':INK;g.fillText(c.head,x+14,y+30);
-    f(g,19,'400');g.fillStyle=INK;
-    if(!c.lines.length&&!c.head.match(/not generated/)){g.fillStyle='#51607a';g.fillText('Remarks 备注: none 无',x+14,y+58);}
-    c.lines.forEach(function(l,k){g.fillText(l,x+14,y+58+k*26);});
+    f(g,20,'400');g.fillStyle=INK;
+    if(!c.lines.length&&!c.none){g.fillStyle='#51607a';g.fillText('Remarks 备注: none 无',x+14,y+58);}
+    c.lines.forEach(function(l,k){g.fillText(l,x+14,y+58+k*27);});
   });
   pages.forEach(function(c,i){
     var g2=c.getContext('2d');f(g2,18,'400');g2.fillStyle='#8a94a3';g2.textAlign='center';
@@ -2127,7 +2132,7 @@ function initApp(){
         var cv=renderPdfCanvases(state.result),urls=cv.map(function(c){return c.toDataURL('image/jpeg',0.92);});
         pdfState.blob=buildPdf(urls.map(dataUrlBytes),cv[0].width,cv[0].height);
         pdfState.name='usher-roster-'+stamp()+'.pdf';
-        $('pdfPages').innerHTML=urls.map(function(u){return '<img alt="roster page" src="'+u+'">';}).join('');
+        $('pdfPages').classList.remove('zoom');$('pdfPages').innerHTML=urls.map(function(u){return '<img alt="roster page" src="'+u+'">';}).join('');
         $('pdfDl').hidden=!!dlCap;
         $('pdfModal').hidden=false;document.body.style.overflow='hidden';
       }catch(e){toast('Could not build the PDF on this browser');}
@@ -2135,6 +2140,7 @@ function initApp(){
   });
   $('pdfClose').addEventListener('click',closePdf);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){closePdf();closePick();}});
+  $('pdfPages').addEventListener('click',function(e){if(e.target.tagName==='IMG')this.classList.toggle('zoom');});
   $('pdfDl').addEventListener('click',function(){if(pdfState.blob)anchorDownload(pdfState.blob,pdfState.name);});
   $('pdfShare').addEventListener('click',function(){if(pdfState.blob)saveFile(pdfState.blob,pdfState.name,'PDF');});
   $('shuffleBtn').addEventListener('click',function(){generate();toast('3 new options');});

@@ -161,7 +161,7 @@ table.roster .dh em{display:block;font-style:normal;color:var(--mute);font-size:
 .sticky b{color:var(--acc)}
 .sticky .nm{display:block;font-weight:650;font-size:13.5px;word-break:break-word}
 .sticky i{color:var(--red);font-style:normal;font-weight:700;font-size:12px}
-.ph-pre{background:var(--ph-pre)}.ph-worship{background:var(--ph-worship)}.ph-after{background:var(--ph-after)}.ph-announce{background:var(--ph-announce)}.ph-offering{background:var(--ph-offering)}.ph-end{background:var(--ph-end)}
+.ph-pre{background:var(--ph-pre)}.ph-worship{background:var(--ph-worship)}.ph-after{background:var(--ph-after)}.ph-announce{background:var(--ph-announce)}.ph-offering{background:var(--ph-offering)}.ph-end{background:var(--ph-end)}.ph-post{background:var(--ph-worship)}
 td.on{font-weight:800;font-size:13px}
 td.ed{cursor:pointer;min-width:34px}
 td.ed:not(.on){background-image:linear-gradient(var(--chip),var(--chip));background-size:0 0}
@@ -297,6 +297,7 @@ td.trn{background:var(--amber-soft)!important;color:var(--amber)}
 .pm-foot .btn.sec{color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:rgba(20,24,40,.88);color:#fff;padding:12px 18px;border-radius:16px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;max-width:88%;text-align:center;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+.ver{color:var(--mute);opacity:.7;font-size:11px;text-align:center;margin:-8px 0 18px}
 .foot{color:var(--mute);font-size:12.5px;text-align:center;margin:18px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:480px){.lt h1{font-size:30px}}
@@ -370,7 +371,7 @@ body.viewonly #inputsCard,body.viewonly .genbar,body.viewonly .tabbar,body.viewo
   /* roster: inputs pane + results pane */
   #view-roster{display:grid;grid-template-columns:372px minmax(0,1fr);column-gap:28px;align-items:start}
   #view-roster>.lt,#view-roster>.helpbox,#view-roster>noscript{grid-column:1/-1}
-  #view-roster>.foot{grid-column:1/-1}
+  #view-roster>.foot,#view-roster>.ver{grid-column:1/-1}
   #inputsCard{grid-column:1;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding:2px 6px 0 2px;display:flex;flex-direction:column}
   #inputsCard .group{margin-bottom:12px}
   .genbar{position:sticky;bottom:0;left:auto;right:auto;max-width:none;margin:8px 0 0;z-index:5;padding:10px 10px 10px 16px;border-radius:20px;box-shadow:var(--shadow)}
@@ -381,6 +382,7 @@ body.viewonly #inputsCard,body.viewonly .genbar,body.viewonly .tabbar,body.viewo
   #app.noresult #view-roster,#view-roster.noout{grid-template-columns:420px minmax(0,1fr)}
   #view-roster[hidden],#view-members[hidden]{display:none!important}
   .only-desk{display:inline-flex!important;margin:0 0 10px}
+  #optBox{margin:0 0 10px}#optBox small{display:block;margin:6px 4px 0;color:var(--mute);font-size:13px;line-height:1.4}
   #shuffleBtn{width:auto;display:inline-flex;min-height:44px;margin:0 0 10px}#shuffleBtn[hidden]{display:none}
   .seg.tabs{display:inline-flex;max-width:100%}
   #out[hidden]~#emptyPane{display:flex}
@@ -572,9 +574,10 @@ html,:root{color-scheme:light only}
       <button class="btn sec" id="xlsBtn" type="button">Excel 下载</button>
       <button class="btn sec" id="pdfBtn" type="button">PDF 预览/保存</button>
     </div>
-    <button class="btn ghost" id="shuffleBtn" type="button" hidden>Reshuffle intern duties 重新随机</button>
+    <button class="btn ghost" id="shuffleBtn" type="button" hidden>Shuffle · 3 new options 重新随机3个方案</button>
     <textarea id="copyFallback" rows="8" readonly></textarea>
     <div class="share" id="shareRow"><button type="button" class="pill" id="linkBtn">Copy link 复制链接</button><button type="button" class="pill" id="viewLinkBtn">View-only link 只读链接</button></div>
+    <div class="optbox" id="optBox" hidden><div class="seg" id="optSeg"></div><small id="optNote"></small></div>
     <div class="seg tabs" id="tabs"></div>
     <div class="seg vseg" id="vseg"><button type="button" data-v="table" aria-pressed="true">Table 表格</button><button type="button" data-v="people" aria-pressed="false">People 人员</button></div>
     <div id="panels"></div>
@@ -582,6 +585,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
+  <div class="ver">Version 13 · 7 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -601,6 +605,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
+  <div class="ver">Version 13 · 7 Dec 2026</div>
 </section>
 
 </div>
@@ -658,24 +663,26 @@ var PH={
   after:{en:'After Prayer',zh:'敬拜后'},
   announce:{en:'Announcement',zh:'报告'},
   offering:{en:'Offering',zh:'奉献'},
+  post:{en:'After Offering',zh:'奉献后'},
   end:{en:'End',zh:'结束'}
 };
-var PHASE_ORDER=['pre','worship','after','announce','offering','end'];
+var PHASE_ORDER=['pre','after','announce','offering','post','end'];   // display bands (the duty's `phase` still decides who can double up)
 var DUTIES=[
  {id:'downstairs',phase:'pre',en:'Downstairs',zh:'楼下',slots:[{p:3},{p:4}]},
  {id:'stairs',phase:'pre',en:'Stairs',zh:'楼梯口',slots:[{p:7}]},
  {id:'mainDoor',phase:'pre',en:'Main Door',zh:'大门',slots:[{p:8},{p:9}]},
  {id:'frontSeating',phase:'pre',en:'Front Seating',zh:'前座',slots:[{p:5},{p:6}]},
  {id:'backSeating',phase:'pre',en:'Back Seating',zh:'后座',slots:[{p:10}]},
- {id:'cardsBoxes',phase:'pre',en:'Cards / Boxes',zh:'卡片/奉献箱',slots:[{p:5},{p:10},{p:6}]},
- {id:'counting',phase:'worship',en:'Counting',zh:'点数',slots:[{p:7},{p:9}]},
- {id:'countConfirm',phase:'worship',en:'Counting Confirm',zh:'点数确认',slots:[{p:8},{p:4}]},
- {id:'cardsConfirm',phase:'worship',en:'Cards Confirm',zh:'卡片确认',slots:[{p:2}]},
+ {id:'cardsBoxes',phase:'pre',en:'Cards',zh:'卡片',slots:[{p:5},{p:10},{p:6}]},
+ {id:'counting',phase:'worship',band:'post',en:'Counting',zh:'点数',slots:[{p:7},{p:9}]},
+ {id:'countConfirm',phase:'worship',band:'post',en:'Counting Confirm',zh:'点数确认',slots:[{p:8},{p:4}]},
+ {id:'cardsConfirm',phase:'worship',band:'pre',en:'Cards Confirm',zh:'卡片确认',slots:[{p:2}]},
  {id:'afterPrayer',phase:'after',en:'After Worship Prayer',short:'After Prayer',zh:'敬拜后祷告',slots:[
    {p:5,l:'#1',t:'#1'},{p:3,l:'#2',t:'#2'},{p:6,l:'#3',t:'#3'},{p:4,l:'#4',t:'#4'},
    {p:8,l:'#5',t:'#5'},{p:9,l:'#6',t:'#6'},{p:10,l:'#7',t:'#7'},{p:null,l:'#8',t:'#8'}]},
- {id:'seatEntrance',phase:'announce',en:'Seat Entrance',zh:'入座口',slots:[{p:7},{p:8}]},
- {id:'zone8',phase:'announce',en:'Zone 8',zh:'第8区',slots:[{p:3}]},
+ {id:'seatEntrance',phase:'announce',band:'post',bo:-2,en:'Seat Entrance',zh:'入座口',slots:[{p:7},{p:8}]},
+ {id:'zone8',phase:'announce',band:'post',bo:-1,en:'Zone 8',zh:'第8区',slots:[{p:3}]},
+ {id:'gifts',phase:'announce',en:'Welcome Gifts',zh:'迎新礼品',slots:[{p:null},{p:null},{p:null}]},
  {id:'box',phase:'offering',en:'Offering Box',zh:'奉献箱',slots:[
    {p:8,l:'B1',t:'Box 1'},{p:5,l:'B2',t:'Box 2'},{p:4,l:'B5',t:'Box 5'},{p:3,l:'B6',t:'Box 6'}]},
  {id:'standby',phase:'offering',en:'Standby',zh:'候补',slots:[{p:6,l:'S3',t:'3'},{p:10,l:'S4',t:'4'}]},
@@ -709,7 +716,7 @@ function range(a,b){var r=[];for(var i=a;i<=b;i++)r.push(i);return r;}
 function hashStr(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
-function generateSession(raw,flags,auth,communion,seed,sid){
+function generateSession(raw,flags,auth,communion,seed,sid,pseed){
   // ---- split names: regular (TL, ATL, P3..P10, extras) vs New/Intern ----
   var reg=[],ints=[];
   raw.forEach(function(n){
@@ -717,6 +724,11 @@ function generateSession(raw,flags,auth,communion,seed,sid){
     if(f)ints.push({name:n,g:(f&&f.g==='M')?'M':'F',s:Math.min(6,Math.max(1,parseInt(f&&f.s,10)||1))});
     else reg.push(n);
   });
+  if(pseed){   // option shuffle: TL + ATL stay fixed, everyone else is assigned to positions P3.. in a seeded random order
+    var rp=mulberry(hashStr('perm|'+pseed+'|'+sid)),tl=reg.slice(2);
+    for(var pi=tl.length-1;pi>0;pi--){var pj=Math.floor(rp()*(pi+1));var pt=tl[pi];tl[pi]=tl[pj];tl[pj]=pt;}
+    reg=reg.slice(0,2).concat(tl);
+  }
   var names=reg.slice(0,10);while(names.length<10)names.push(null);
   var extraIds=[];
   reg.slice(10).forEach(function(n){names.push(n);extraIds.push(names.length);});
@@ -792,7 +804,7 @@ function generateSession(raw,flags,auth,communion,seed,sid){
     else if((F&&st===3)||(!F&&st===2))focus=['mainDoor'];
     else if((F&&st===4)||(!F&&st===3))focus=[rng()<0.5?'frontSeating':'backSeating'];
     // then tag along with other duties (about 4–5 in total) — never Offering Box / Cards Confirm (+ Zone 8, Baby Room for boys)
-    var ex={box:1,cardsConfirm:1,cardsBoxes:1};
+    var ex={box:1,cardsConfirm:1,cardsBoxes:1,gifts:1};
     if(communion){ex.afterPrayer=1;ex.outside=1;}   // communion week: no After Prayer; Outside Hall is fixed (Downstairs ×2 + Stairs)
     if(!F){ex.zone8=1;ex.babyRoom=1;}
     var target=4+(rng()<0.5?1:0);
@@ -970,8 +982,30 @@ function generateSession(raw,flags,auth,communion,seed,sid){
   fillSlots('mainDoor',function(){return false;});
   syncCards();
 
+  // ---- Welcome Gifts: 3 people at random (ushers + interns); never Outside Hall or Stairs ----
+  var stairsGP=sl('stairs')[0]&&sl('stairs')[0].p;
+  var giftOK=function(q){return !!P(q)&&q!==1&&q!==2&&!isOut(q)&&q!==stairsGP&&!sl('gifts').some(function(x){return x.p===q;});};
+  (function(){
+    var rg=mulberry(hashStr('gifts|'+(pseed||seed)+'|'+sid));
+    var pool=range(3,N).filter(function(q){
+      if(!giftOK(q))return false;
+      if(isIntern(q)){var it=ints.filter(function(z){return z.p===q;})[0];return !!it&&it.plan.length<5&&it.plan.indexOf('outside')<0&&it.plan.indexOf('stairs')<0;}
+      return true;
+    });
+    var regC=pool.filter(function(q){return !isIntern(q);}).map(cnt),base=regC.length?Math.min.apply(null,regC):0;
+    var rk={};pool.forEach(function(q){rk[q]=rg();});
+    sl('gifts').forEach(function(x){
+      var c=pool.filter(function(q){return !sl('gifts').some(function(y){return y.p===q;});})
+        .sort(function(a,b){return (busy(a,'announce')?1:0)-(busy(b,'announce')?1:0)||(isIntern(a)?base:cnt(a))-(isIntern(b)?base:cnt(b))||rk[a]-rk[b];})[0];
+      if(c){x.p=c;if(isIntern(c)){var it2=ints.filter(function(z){return z.p===c;})[0];it2.plan.push('gifts');}}
+    });
+    var gn=sl('gifts').filter(function(x){return x.p;}).length;
+    if(gn<3)add('warn','Welcome Gifts 迎新礼品 needs 3 people but only '+gn+' are eligible (Outside Hall and Stairs people cannot do it).');
+    else add('info','Welcome Gifts 迎新礼品 (3, random): '+sl('gifts').map(function(x){return nm(x.p);}).join(' + ')+'.');
+  })();
+
   // ---- Rule 5: balance the workload as evenly as possible (regular ushers only; TL/ATL/interns are not part of it) ----
-  var MOVABLE=communion?['backDoor','frontDoor','stagePrayer','seatEntrance','mainDoor','backSeating','frontSeating','cardsConfirm','belt','zone8','babyRoom','counting','countConfirm']:['backDoor','frontDoor','stagePrayer','seatEntrance','mainDoor','downstairs','backSeating','frontSeating','cardsConfirm','belt','zone8','babyRoom','counting','countConfirm'];
+  var MOVABLE=communion?['backDoor','frontDoor','stagePrayer','seatEntrance','mainDoor','backSeating','frontSeating','cardsConfirm','belt','zone8','gifts','babyRoom','counting','countConfirm']:['backDoor','frontDoor','stagePrayer','seatEntrance','mainDoor','downstairs','backSeating','frontSeating','cardsConfirm','belt','zone8','gifts','babyRoom','counting','countConfirm'];
   var bal=range(3,N).filter(function(p){return P(p)&&!isIntern(p);});
   var guard=0,moved1=true;
   while(moved1&&guard++<300){
@@ -985,6 +1019,7 @@ function generateSession(raw,flags,auth,communion,seed,sid){
           var d=MOVABLE[m];
           var slot=S.filter(function(x){return x.duty===d&&x.p===over;})[0];
           if(!slot||has(recv[r],d)||busy(recv[r],slot.phase)||clash(recv[r],d))continue;
+          if(d==='gifts'&&!giftOK(recv[r]))continue;
           var bO=cnt(over),bR=cnt(recv[r]),sq0=bO*bO+bR*bR;
           slot.p=recv[r];syncCards();
           var aO=cnt(over),aR=cnt(recv[r]);
@@ -1091,7 +1126,13 @@ function generateSession(raw,flags,auth,communion,seed,sid){
     detail:sbo.length?sbo.join(', ')+' hold both':'No overlap',
     fix:'Someone is on Standby and Outside Hall. Add more ushers.'});
 
-  ints.forEach(function(it){counts[it.p-1]=loadOf(T.filter(function(x){return x.p===it.p;}));});
+  var gl=sl('gifts'),gp=gl.map(function(x){return x.p;}).filter(Boolean);
+  var gBad=gp.filter(function(q){return isOut(q)||q===stairsGP||(isIntern(q)&&ints.some(function(it){return it.p===q&&(it.plan.indexOf('outside')>=0||it.plan.indexOf('stairs')>=0);}));});
+  checks.push({n:15,title:'Welcome Gifts = 3, not Outside Hall / Stairs  迎新礼品3人·不兼门外/楼梯口',pass:gp.length===3&&new Set(gp).size===3&&!gBad.length,
+    detail:'Gifts: '+(gp.map(function(q){return who(q)+(isIntern(q)?' (intern)':'');}).join(' + ')||'EMPTY'),
+    fix:'Need 3 people who are not at Outside Hall or on Stairs. Add more names.'});
+
+  ints.forEach(function(it){counts[it.p-1]=loadOf(T.filter(function(x){return x.p===it.p;}))+gl.filter(function(x){return x.p===it.p;}).length;});
   S.push.apply(S,T);
 
   return {sid:sid,names:names,kinds:kinds,interns:ints,S:S,notes:notes,checks:checks,counts:counts,vacant:vacant,rebalanced:rebalanced,swapped:swapped,communion:communion};
@@ -1108,7 +1149,7 @@ function compute(snap){
   var out={communion:!!snap.communion,authList:snap.auth||[],at:snap.at||Date.now(),date:snap.date||'',s1:null,s2:null};
   ['s1','s2'].forEach(function(sid){
     var n=snap[sid];
-    out[sid]=(n&&n.length)?generateSession(n,(snap.newFlags&&snap.newFlags[sid])||{},auth,out.communion,snap.seed||0,sid):null;
+    out[sid]=(n&&n.length)?generateSession(n,(snap.newFlags&&snap.newFlags[sid])||{},auth,out.communion,snap.seed||0,sid,snap.pseed||0):null;
     if(out[sid])out[sid].prev=snap.prev||null;
     if(out[sid]&&snap.edits&&snap.edits[sid]){try{out[sid].S=JSON.parse(JSON.stringify(snap.edits[sid]));out[sid].edited=true;recount(out[sid]);}catch(e){}}
   });
@@ -1136,9 +1177,9 @@ function toText(res){
     var R=res[sid];if(!R)return;
     L.push('','*'+sessionTitle(sid)+'*');
     PHASE_ORDER.forEach(function(ph){
-      if(!vd(R).some(function(d){return d.phase===ph;}))return;
+      if(!vd(R).some(function(d){return bandOf(d)===ph;}))return;
       L.push('_'+PH[ph].en+' '+PH[ph].zh+'_');
-      vd(R).filter(function(d){return d.phase===ph;}).forEach(function(d){
+      vd(R).filter(function(d){return bandOf(d)===ph;}).forEach(function(d){
         var ss=R.S.filter(function(s){return s.duty===d.id;});
         var lab=ss.some(function(s){return s.l;});
         var txt=ss.map(function(s){return (lab?s.l+' ':'')+(s.p?R.names[s.p-1]+(s.trainee?' 🎓':''):'EMPTY');}).join(lab?', ':' + ');
@@ -1172,7 +1213,10 @@ function sheetXml(rows,widths){
   });
   return x+'</sheetData></worksheet>';
 }
-function vd(R){return R&&R.communion?DUTIES.filter(function(d){return d.id!=='afterPrayer';}):DUTIES;}
+function bandOf(d){return d.band||d.phase;}
+var VD_ALL=DUTIES.map(function(d,i){return [d,i];}).sort(function(a,b){return PHASE_ORDER.indexOf(bandOf(a[0]))-PHASE_ORDER.indexOf(bandOf(b[0]))||(a[0].bo||0)-(b[0].bo||0)||a[1]-b[1];}).map(function(x){return x[0];});
+var VD_COM=VD_ALL.filter(function(d){return d.id!=='afterPrayer';});
+function vd(R){return R&&R.communion?VD_COM:VD_ALL;}
 function sheetRows(R,communion,date){
   var rows=[];
   if(date)rows.push({style:1,cells:['Service date 日期',fmtDate(date)]});
@@ -1251,12 +1295,12 @@ function buildXlsx(res){
 function tableHTML(R){
   var h='<table class="roster"><thead><tr><th class="sticky" rowspan="2">Person 人员</th>';
   PHASE_ORDER.forEach(function(ph){
-    var n=vd(R).filter(function(d){return d.phase===ph;}).length;
+    var n=vd(R).filter(function(d){return bandOf(d)===ph;}).length;
     if(!n)return;
     h+='<th class="grp ph-'+ph+'" colspan="'+n+'">'+PH[ph].en+' '+PH[ph].zh+'</th>';
   });
   h+='<th rowspan="2">Total<br>合计</th></tr><tr>';
-  vd(R).forEach(function(d){h+='<th class="dh ph-'+d.phase+'"><span>'+esc(d.en)+'</span><em>'+d.zh+'</em></th>';});
+  vd(R).forEach(function(d){h+='<th class="dh ph-'+bandOf(d)+'"><span>'+esc(d.en)+'</span><em>'+d.zh+'</em></th>';});
   h+='</tr></thead><tbody>';
   activeIds(R).forEach(function(p){
     var name=R.names[p-1],ro=roleOf(R,p),isI=R.kinds[p-1]==='intern';
@@ -1271,7 +1315,7 @@ function tableHTML(R){
       if(!ss.length){h+='<td'+(EDIT.on?' class="ed"'+at:'')+'></td>';return;}
       var mv=ss.some(function(s){return s.moved;});
       var sel=EDIT.on&&EDIT.sel&&EDIT.sel.sid===R.sid&&ss.some(function(s){return R.S.indexOf(s)===EDIT.sel.i;});
-      h+='<td class="on ph-'+d.phase+(mv?' mv':'')+(isI?' trn':'')+(ss.some(function(s){return s.hand;})?' hand':'')+(EDIT.on?' ed':'')+(sel?' picked':'')+'"'+at+'>'+ss.map(function(s){return s.trainee?'T':(s.l||'✓');}).join('/')+'</td>';
+      h+='<td class="on ph-'+bandOf(d)+(mv?' mv':'')+(isI?' trn':'')+(ss.some(function(s){return s.hand;})?' hand':'')+(EDIT.on?' ed':'')+(sel?' picked':'')+'"'+at+'>'+ss.map(function(s){return s.trainee?'T':(s.l||'✓');}).join('/')+'</td>';
     });
     var c=R.counts[p-1];
     h+='<td class="tot">'+c+'</td></tr>';
@@ -1282,7 +1326,7 @@ function peopleHTML(R){
   var h='<div class="ppl">';
   activeIds(R).forEach(function(p){
     var name=R.names[p-1];if(!name)return;
-    var ro=roleOf(R,p),ss=R.S.filter(function(s){return s.p===p;}).sort(function(a,b){return PHASE_ORDER.indexOf(a.phase)-PHASE_ORDER.indexOf(b.phase);});
+    var ro=roleOf(R,p),ss=R.S.filter(function(s){return s.p===p;}).sort(function(a,b){return PHASE_ORDER.indexOf(bandOf(DUTY[a.duty]))-PHASE_ORDER.indexOf(bandOf(DUTY[b.duty]));});
     h+='<div class="pp'+(UIX.hl&&UIX.hl!==p?' dim':'')+'" data-hl="'+p+'"><b class="who">'+esc(name)+'</b><span class="r">'+ro.code+' '+ro.en+' · '+R.counts[p-1]+' duties</span><div class="dc">'+
        (ss.length?ss.map(function(s){return '<i'+(s.trainee?' class="t"':'')+'>'+esc(slotText(s))+(s.trainee?' 🎓':'')+'</i>';}).join(''):'<i>—</i>')+'</div></div>';
   });
@@ -1330,16 +1374,21 @@ function panelHTML(sid,R){
    ============================================================ */
 var LOGO_IMG=null;
 function renderPdfCanvases(res){
+  // One page, both sessions side by side: duties down the side, two name columns per session.
   var W=2339,H=1654,M=64,pages=[],cur=null;
   var FONT='"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
-  var PHC={pre:'#e3efff',worship:'#eee6ff',after:'#dff4ec',announce:'#fff0d9',offering:'#ffe5ea',end:'#e8ebef'};
+  var BC={pre:['#2f6fe4','#eef4ff'],after:['#0b7d60','#e9f7f1'],announce:['#a86400','#fff6e4'],offering:['#c42f48','#ffeef1'],post:['#7a4fe0','#f3eeff'],end:['#5d6b7d','#f0f2f5']};
+  var INK='#111111',LINE='#cfd6e2',GREY='#f1f2f4';
+  var BL={pre:'Pre-service 入场前',after:'After Worship 敬拜后',announce:'Announcement 报告',offering:'Offering 奉献',post:'After Offering 奉献后',end:'Ending 结束'};
+  var LABW=440,CW=(W-2*M-LABW)/4,X0=M,HDR=52,BANDH=36;
+  function f(g,sz,w){g.font=(w||'400')+' '+sz+'px '+FONT;}
   function newPage(){
     var c=document.createElement('canvas');c.width=W;c.height=H;
     var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
     pages.push(c);cur={g:g,y:M};return cur;
   }
-  function f(g,sz,w){g.font=(w||'400')+' '+sz+'px '+FONT;}
-  function wrap(g,text,maxW){
+  function fit(g,txt,maxW,sz,w,min){f(g,sz,w);while(sz>(min||15)&&g.measureText(txt).width>maxW){sz--;f(g,sz,w);}return sz;}
+  function wrapT(g,text,maxW){
     var out=[],line='';
     String(text).split('\n').forEach(function(par){
       line='';
@@ -1355,108 +1404,131 @@ function renderPdfCanvases(res){
     });
     return out;
   }
-  function ensure(h,title){
-    if(cur.y+h>H-M-30){newPage();var g=cur.g;f(g,30,'700');g.fillStyle='#1f3a68';g.textAlign='left';g.fillText(title+' (continued)',M,cur.y+30);cur.y+=60;}
-    return cur;
-  }
-  function para(g,text,x,maxW,sz,color,weight,lh){
-    f(g,sz,weight);g.fillStyle=color;g.textAlign='left';
-    wrap(g,text,maxW).forEach(function(l){g.fillText(l,x,cur.y+sz);cur.y+=lh||Math.round(sz*1.35);});
-  }
-  function clean(t){return String(t).replace(/🎓\s*/g,'').replace(/[🔄ℹ️⚠️]/g,'');}
-
-  function drawSession(sid,R){
-    var title='Usher Roster 招待排班 · '+sessionTitle(sid);
-    newPage();var g=cur.g,tx=M,lh=84;
-    if(LOGO_IMG&&LOGO_IMG.naturalWidth){
-      var k=Math.min(lh/LOGO_IMG.naturalHeight,320/LOGO_IMG.naturalWidth),lw=LOGO_IMG.naturalWidth*k,lhh=LOGO_IMG.naturalHeight*k;
-      g.drawImage(LOGO_IMG,M,cur.y+(lh-lhh)/2,lw,lhh);tx=M+lw+26;
-    } else {
-      g.fillStyle='#1450c0';g.beginPath();if(g.roundRect)g.roundRect(M,cur.y,lh,lh,20);else g.rect(M,cur.y,lh,lh);g.fill();
-      f(g,26,'800');g.fillStyle='#fff';g.textAlign='center';g.fillText('DUMC',M+lh/2,cur.y+lh/2+9);tx=M+lh+26;
-    }
-    g.textAlign='left';f(g,42,'800');g.fillStyle='#1f3a68';g.fillText('Usher Roster 招待排班',tx,cur.y+38);
-    f(g,30,'600');g.fillStyle='#556';g.fillText(sessionTitle(sid)+'   ·   DUMC Chinese Church',tx,cur.y+76);
-    f(g,26,'400');g.fillStyle='#556';g.textAlign='right';
-    g.fillText('Communion 圣餐: '+(res.communion?'YES 是':'NO 否')+'     '+(res.date?fmtDate(res.date):new Date(res.at||Date.now()).toLocaleDateString('en-GB')),W-M,cur.y+38);
-    cur.y+=lh+30;
-
-    var ids=activeIds(R),personW=280,totW=84,cw=(W-2*M-personW-totW)/vd(R).length;
-    var phH=70,dhH=136,rowH=Math.max(44,Math.min(68,Math.floor(740/ids.length)));
-    var x0=M,y0=cur.y;
-    function box(x,y,w,h,fill,stroke){g.fillStyle=fill;g.fillRect(x,y,w,h);g.strokeStyle=stroke||'#c9d1db';g.lineWidth=1.5;g.strokeRect(x,y,w,h);}
-    // header
-    box(x0,y0,personW,phH+dhH,'#f1f4f8');
-    f(g,24,'700');g.fillStyle='#1c2633';g.textAlign='left';g.fillText('Person 人员',x0+12,y0+(phH+dhH)/2+8);
-    var x=x0+personW;
-    PHASE_ORDER.forEach(function(ph){
-      var n=vd(R).filter(function(d){return d.phase===ph;}).length;
-      if(!n)return;
-      box(x,y0,n*cw,phH,PHC[ph]);
-      g.fillStyle='#1c2633';g.textAlign='center';
-      var gw=n*cw-8,gs=n>=3?22:17;f(g,gs,'700');
-      var gl=wrap(g,PH[ph].en,gw);
-      if(n>=3){g.fillText(PH[ph].en+' '+PH[ph].zh,x+n*cw/2,y0+44);}
-      else{var gy=y0+22;gl.forEach(function(l){g.fillText(l,x+n*cw/2,gy);gy+=19;});f(g,gs,'500');g.fillText(PH[ph].zh,x+n*cw/2,gy+2);}
-      x+=n*cw;
+  function clean(t){return String(t).replace(/🎓\s*/g,'').replace(/[🔄ℹ️⚠️]/g,'').replace(/\s+/g,' ').trim();}
+  var A=res.s1||res.s2,VD=vd(A),R1=res.s1||null,R2=res.s2||null;
+  function entries(R,d){
+    if(!R)return [];
+    return R.S.filter(function(s){return s.duty===d.id;}).map(function(s){
+      var nm=s.p?R.names[s.p-1]:'',num=(s.l||'').replace(/[^0-9]/g,'');
+      var t=(num?num+' - ':'')+(nm||(num?'':'EMPTY 空缺'));
+      if(nm&&s.trainee)t+=' (T)';else if(nm&&R.kinds[s.p-1]==='intern')t+=' (新人)';
+      return {t:t,bad:!nm&&!num};
     });
-    box(x,y0,totW,phH+dhH,'#f1f4f8');
-    f(g,22,'700');g.fillStyle='#1c2633';g.textAlign='center';g.fillText('Total',x+totW/2,y0+(phH+dhH)/2-4);g.fillText('合计',x+totW/2,y0+(phH+dhH)/2+24);
-    x=x0+personW;
-    vd(R).forEach(function(d){
-      box(x,y0+phH,cw,dhH,PHC[d.phase]);
-      g.fillStyle='#1c2633';g.textAlign='center';
-      var hs=18;f(g,hs,'700');
-      while(hs>12&&Math.max.apply(null,d.en.split(' ').map(function(w){return g.measureText(w).width;}))>cw-8){hs--;f(g,hs,'700');}
-      var ly=y0+phH+24;
-      wrap(g,d.en,cw-8).forEach(function(l){g.fillText(l,x+cw/2,ly);ly+=hs+3;});
-      f(g,17,'500');g.fillStyle='#556';
-      var zh=d.zh,zl=zh.length>4?[zh.slice(0,Math.ceil(zh.length/2)),zh.slice(Math.ceil(zh.length/2))]:[zh];
-      zl.forEach(function(l,i){g.fillText(l,x+cw/2,y0+phH+dhH-(zl.length-i)*21+8);});
-      x+=cw;
-    });
-    // rows
-    var y=y0+phH+dhH;
-    ids.forEach(function(p){
-      var name=R.names[p-1],ro=roleOf(R,p),isI=R.kinds[p-1]==='intern',code=ro.code==='🎓'?'INT':ro.code;
-      box(x0,y,personW,rowH,isI?'#fff8e6':'#fff');
-      g.textAlign='left';
-      if(rowH>=54){
-        f(g,17,'500');g.fillStyle='#667385';g.fillText(code+' '+ro.en+' '+ro.zh,x0+10,y+22);
-        f(g,24,'700');g.fillStyle=name?'#1c2633':'#c62828';g.fillText(name?wrap(g,name,personW-20)[0]:'EMPTY 空缺',x0+10,y+rowH-14);
-      } else {
-        f(g,20,'700');g.fillStyle=name?'#1c2633':'#c62828';g.fillText(code+' '+(name?wrap(g,name,personW-70)[0]:'EMPTY'),x0+10,y+rowH/2+7);
-      }
-      var cx=x0+personW;
-      vd(R).forEach(function(d){
-        var ss=name?R.S.filter(function(s){return s.p===p&&s.duty===d.id;}):[];
-        box(cx,y,cw,rowH,ss.length?(isI?'#fff3d1':PHC[d.phase]):'#fff');
-        if(ss.length){
-          f(g,26,'800');g.fillStyle=isI?'#8a5a00':'#1c2633';g.textAlign='center';
-          g.fillText(ss.map(function(s){return s.trainee?'T':(s.l||'●');}).join('/'),cx+cw/2,y+rowH/2+9);
-        }
-        cx+=cw;
+  }
+  // rows: bands + blocks
+  var items=[],totalRows=0,nBands=0;
+  function pushBlock(zh,en,e1,e2,tint){
+    var n=Math.max(1,Math.ceil(Math.max(e1.length,e2.length)/2));
+    items.push({k:'blk',zh:zh,en:en,e1:e1,e2:e2,n:n,tint:tint});totalRows+=n;
+  }
+  PHASE_ORDER.forEach(function(ph){
+    var ds=VD.filter(function(d){return bandOf(d)===ph;});
+    if(!ds.length)return;
+    items.push({k:'band',ph:ph});nBands++;
+    if(ph==='pre'){
+      [['队长','TL',0],['副队长','ATL',1]].forEach(function(r){
+        var mk=function(R){return R&&R.names[r[2]]?[{t:R.names[r[2]]}]:[];};
+        pushBlock(r[0],r[1],mk(R1),mk(R2),BC.pre[1]);
       });
-      var c=R.counts[p-1],over=false;
-      box(cx,y,totW,rowH,over?'#fdeaea':'#fafbfc');
-      if(name){f(g,28,'800');g.fillStyle=over?'#c62828':'#1c2633';g.textAlign='center';g.fillText(String(c),cx+totW/2,y+rowH/2+10);}
-      y+=rowH;
-    });
-    cur.y=y+14;
-    para(g,'● assigned · '+(R.communion?'':'#1–#8 = After Prayer position · ')+'B = Offering Box · S = Standby · T = intern training',M,W-2*M,19,'#667385','400',26);
-    cur.y+=10;
-
-    // workload
-    f(g,28,'700');g.fillStyle='#1f3a68';g.textAlign='left';g.fillText('Workload 工作量',M,cur.y+26);cur.y+=40;
-    var wl=ids.filter(function(p){return R.names[p-1];}).map(function(p){var ro=roleOf(R,p);return (ro.code==='🎓'?'INT':ro.code)+' '+R.names[p-1]+': '+R.counts[p-1];}).join('   |   ');
-    para(g,wl,M,W-2*M,22,'#1c2633','400',32);
-    cur.y+=16;
-
+    }
+    ds.forEach(function(d){pushBlock(d.zh,d.short||d.en,entries(R1,d),entries(R2,d),BC[ph][1]);});
+  });
+  // remarks strip text (measured first so the table can be sized to leave room)
+  var g0=newPage().g,stripCols=[R1,R2].map(function(R,i){
+    var sid=i?'s2':'s1',lines=[],head,bad=false;
+    if(!R){return {head:sessionTitle(sid)+' — not generated',lines:[],bad:false};}
+    var fails=R.checks.filter(function(c){return !c.pass;});bad=fails.length>0;
+    head=sessionTitle(sid)+' · Auto-Check '+(R.checks.length-fails.length)+'/'+R.checks.length+(bad?' ⚠':' PASS ✓');
+    var notes=R.notes.filter(function(n){return n.type!=='info';}).map(function(n){return clean(n.text);});
+    fails.forEach(function(c){notes.unshift('CHECK '+c.n+' FAIL: '+clean(c.title));});
+    f(g0,19,'400');
+    notes.forEach(function(t){wrapT(g0,'• '+t,(W-2*M-30)/2-24).forEach(function(l){lines.push(l);});});
+    if(lines.length>5){var extra=lines.length-4;lines=lines.slice(0,4);lines.push('… more remarks in the app 更多备注见应用');}
+    return {head:head,lines:lines,bad:bad};
+  });
+  var stripLines=Math.max(stripCols[0].lines.length,stripCols[1].lines.length),STRIPH=62+stripLines*26;
+  pages.length=0;
+  newPage();
+  function header(first){
+    var g=cur.g,tx=M,lh=first?84:52;
+    if(first){
+      if(LOGO_IMG&&LOGO_IMG.naturalWidth){
+        var k=Math.min(lh/LOGO_IMG.naturalHeight,320/LOGO_IMG.naturalWidth),lw=LOGO_IMG.naturalWidth*k,lhh=LOGO_IMG.naturalHeight*k;
+        g.drawImage(LOGO_IMG,M,cur.y+(lh-lhh)/2,lw,lhh);tx=M+lw+26;
+      } else {
+        g.fillStyle='#1450c0';g.beginPath();if(g.roundRect)g.roundRect(M,cur.y,lh,lh,20);else g.rect(M,cur.y,lh,lh);g.fill();
+        f(g,26,'800');g.fillStyle='#fff';g.textAlign='center';g.fillText('DUMC',M+lh/2,cur.y+lh/2+9);tx=M+lh+26;
+      }
+      g.textAlign='left';f(g,44,'800');g.fillStyle=INK;g.fillText('Usher Roster 招待排班',tx,cur.y+40);
+      f(g,26,'500');g.fillStyle='#51607a';g.fillText('DUMC Chinese Church',tx,cur.y+76);
+      g.textAlign='right';f(g,32,'700');g.fillStyle=INK;g.fillText(res.date?fmtDate(res.date):new Date(res.at||Date.now()).toLocaleDateString('en-GB'),W-M,cur.y+40);
+      f(g,25,'500');g.fillStyle='#51607a';g.fillText('Communion 圣餐: '+(res.communion?'YES 是':'NO 否'),W-M,cur.y+76);
+    } else {
+      g.textAlign='left';f(g,30,'700');g.fillStyle=INK;g.fillText('Usher Roster 招待排班 (continued)',M,cur.y+34);
+    }
+    cur.y+=lh+18;
+    // column header
+    var y=cur.y,ds=res.date?new Date(res.date+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'}):'';
+    g.fillStyle='#f1f4f8';g.fillRect(X0,y,W-2*M,HDR);
+    g.strokeStyle=LINE;g.lineWidth=1.5;g.strokeRect(X0,y,W-2*M,HDR);
+    g.textAlign='center';f(g,24,'800');g.fillStyle=INK;g.fillText(ds,X0+LABW/2,y+HDR/2+8);
+    f(g,27,'800');g.fillText('1st Session 第一堂',X0+LABW+CW,y+HDR/2+9);g.fillText('2nd Session 第二堂',X0+LABW+3*CW,y+HDR/2+9);
+    cur.y=y+HDR;cur.hy=y;
   }
-  ['s1','s2'].forEach(function(sid){if(res[sid])drawSession(sid,res[sid]);});
+  header(true);
+  // size the rows so everything fits on one page when it can
+  var avail=H-M-34-cur.y-nBands*BANDH-STRIPH-46,RH=Math.max(30,Math.min(52,Math.floor(avail/totalRows)));
+  var tableTop=cur.hy;
+  function closeTable(){ // outer frame + the thick session divider
+    var g=cur.g;g.strokeStyle=INK;g.lineWidth=3;g.strokeRect(X0,tableTop,W-2*M,cur.y-tableTop);
+    g.fillStyle=INK;g.fillRect(X0+LABW+2*CW-3,tableTop,6,cur.y-tableTop);
+  }
+  items.forEach(function(it){
+    var need=it.k==='band'?BANDH+RH:it.n*RH;
+    if(cur.y+need>H-M-34){closeTable();newPage();header(false);tableTop=cur.hy;}
+    var g=cur.g,y=cur.y;
+    if(it.k==='band'){
+      g.fillStyle=BC[it.ph][0];g.fillRect(X0,y,W-2*M,BANDH);
+      g.fillStyle='#fff';g.textAlign='center';f(g,23,'800');g.fillText(BL[it.ph],X0+(W-2*M)/2,y+BANDH/2+8);
+      cur.y+=BANDH;return;
+    }
+    var h=it.n*RH;
+    g.fillStyle=it.tint;g.fillRect(X0,y,LABW,h);
+    g.strokeStyle=LINE;g.lineWidth=1.5;g.strokeRect(X0,y,LABW,h);
+    g.textAlign='left';g.fillStyle=INK;
+    var lab=it.zh+'  '+it.en,sz=fit(g,lab,LABW-24,22,'700',15);f(g,sz,'700');
+    g.fillText(it.zh,X0+12,y+h/2+8);var zw=g.measureText(it.zh+'  ').width;
+    f(g,Math.max(14,sz-3),'500');g.fillStyle='#2b3648';
+    var ew=LABW-24-zw,es=fit(g,it.en,ew,Math.max(14,sz-3),'500',13);f(g,es,'500');g.fillText(it.en,X0+12+zw,y+h/2+8);
+    [it.e1,it.e2].forEach(function(es2,si){
+      for(var r=0;r<it.n;r++)for(var c=0;c<2;c++){
+        var e=es2[r*2+c],cx=X0+LABW+(si*2+c)*CW,cy=y+r*RH;
+        g.fillStyle=e?'#fff':GREY;g.fillRect(cx,cy,CW,RH);
+        g.strokeStyle=LINE;g.lineWidth=1.5;g.strokeRect(cx,cy,CW,RH);
+        if(e){g.textAlign='left';var s2=fit(g,e.t,CW-24,25,'600',16);f(g,s2,'600');g.fillStyle=e.bad?'#c62828':INK;g.fillText(e.t,cx+12,cy+RH/2+s2*0.33);}
+      }
+    });
+    cur.y+=h;
+  });
+  closeTable();
+  // legend + remarks strip (small)
+  var g=cur.g,y=cur.y+12;
+  if(y+STRIPH+30>H-M){newPage();g=cur.g;y=M;}
+  g.textAlign='left';f(g,18,'400');g.fillStyle='#51607a';
+  g.fillText('Numbers = position (After Prayer #, Offering Box, Standby) · (T) = intern training · (新人) = intern · grey = not needed',M,y+16);
+  y+=30;
+  var sw=(W-2*M-30)/2;
+  stripCols.forEach(function(c,i){
+    var x=M+i*(sw+30);
+    g.fillStyle=c.bad?'#fdeaea':'#f6f8fb';g.fillRect(x,y,sw,STRIPH);g.strokeStyle=c.bad?'#e08a8a':LINE;g.lineWidth=1.5;g.strokeRect(x,y,sw,STRIPH);
+    g.textAlign='left';f(g,21,'800');g.fillStyle=c.bad?'#b3261e':INK;g.fillText(c.head,x+14,y+30);
+    f(g,19,'400');g.fillStyle=INK;
+    if(!c.lines.length&&!c.head.match(/not generated/)){g.fillStyle='#51607a';g.fillText('Remarks 备注: none 无',x+14,y+58);}
+    c.lines.forEach(function(l,k){g.fillText(l,x+14,y+58+k*26);});
+  });
   pages.forEach(function(c,i){
-    var g=c.getContext('2d');f(g,18,'400');g.fillStyle='#8a94a3';g.textAlign='center';
-    g.fillText('DUMC Chinese Church · Usher Roster · page '+(i+1)+' of '+pages.length,W/2,H-24);
+    var g2=c.getContext('2d');f(g2,18,'400');g2.fillStyle='#8a94a3';g2.textAlign='center';
+    g2.fillText('DUMC Chinese Church · Usher Roster · page '+(i+1)+' of '+pages.length,W/2,H-24);
   });
   return pages;
 }
@@ -1535,8 +1607,8 @@ function initApp(){
   function prevServed(date){
     var e=prevEntry(date);if(!e)return null;
     var r;try{r=compute(e.snap);}catch(x){return null;}
-    var o={date:e.date,box:[],counting:[],stairs:[]},K={box:'box',counting:'counting',stairs:'stairs'};
-    ['s1','s2'].forEach(function(sid){var R=r[sid];if(!R)return;R.S.forEach(function(sl){if(!sl.p||!K[sl.duty])return;var n=R.names[sl.p-1];if(n&&o[K[sl.duty]].indexOf(n)<0)o[K[sl.duty]].push(n);});});
+    var o={date:e.date,box:[],counting:[],stairs:[],by:{s1:{},s2:{}}},K={box:'box',counting:'counting',stairs:'stairs'};
+    ['s1','s2'].forEach(function(sid){var R=r[sid];if(!R)return;R.S.forEach(function(sl){if(sl.p){var nn=R.names[sl.p-1];if(nn){var ar=(o.by[sid][nn]=o.by[sid][nn]||[]);if(ar.indexOf(sl.duty)<0)ar.push(sl.duty);}}if(!sl.p||!K[sl.duty])return;var n=R.names[sl.p-1];if(n&&o[K[sl.duty]].indexOf(n)<0)o[K[sl.duty]].push(n);});});
     return o;
   }
   function updateDate(){
@@ -1822,6 +1894,43 @@ function initApp(){
   function showErr(list){
     $('errBox').innerHTML=list.length?'<div class="err"><b>Please fix:</b><ul>'+list.map(function(e){return '<li>'+esc(e)+'</li>';}).join('')+'</ul></div>':'';
   }
+  function repeatsOf(res,prev){
+    if(!prev||!prev.by)return 0;var n=0;
+    ['s1','s2'].forEach(function(sid){var R=res[sid],pb=prev.by[sid];if(!R||!pb)return;
+      R.S.forEach(function(x){if(!x.p||x.p<3||R.kinds[x.p-1]==='intern')return;var nm=R.names[x.p-1];if(nm&&pb[nm]&&pb[nm].indexOf(x.duty)>=0)n++;});});
+    return n;
+  }
+  // 3 different rosters, each following every rule; the ones that repeat last week's duties the least come first
+  function buildOptions(snap){
+    var base=Math.floor(Math.random()*9000)+1,cand=[],seen={};
+    for(var k=0;k<24;k++){
+      var sd=base*100+k+1;snap.seed=sd;snap.pseed=sd;
+      var r=compute(snap),bad=0,sig='';
+      ['s1','s2'].forEach(function(sid){var R=r[sid];if(!R)return;
+        bad+=R.checks.filter(function(c){return !c.pass;}).length*1000+R.notes.filter(function(n){return n.type==='warn';}).length*100;
+        sig+=sid+R.S.map(function(x){return x.p||0;}).join(',');});
+      if(seen[sig])continue;seen[sig]=1;
+      var rp=repeatsOf(r,snap.prev);cand.push({s:sd,r:rp,sc:bad+rp});
+    }
+    cand.sort(function(a,b){return a.sc-b.sc;});
+    snap.opts=cand.slice(0,3).map(function(c){return {s:c.s,r:c.r};});
+    snap.optIdx=0;snap.seed=snap.pseed=snap.opts[0].s;
+  }
+  function renderOpts(){
+    var sn=state.last,box=$('optBox');if(!box)return;
+    if(!sn||!sn.opts||sn.opts.length<2){box.hidden=true;return;}
+    box.hidden=false;
+    $('optSeg').innerHTML=sn.opts.map(function(o,i){return '<button type="button" data-o="'+i+'" aria-pressed="'+(i===sn.optIdx)+'">Option '+(i+1)+' 方案'+(i+1)+'</button>';}).join('');
+    var o=sn.opts[sn.optIdx||0];
+    $('optNote').textContent=sn.prev&&sn.prev.by?(o.r?o.r+' duties are the same as last week (fewer = more variety). 与上周相同岗位 '+o.r+' 个':'No duty is repeated from last week. 与上周没有重复岗位'):'All options follow every rule. 每个方案都符合所有规则';
+  }
+  $('optSeg').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b||!state.last)return;var i=+b.getAttribute('data-o'),sn=state.last;
+    if(i===sn.optIdx)return;
+    var had=!!sn.edits;sn.optIdx=i;sn.seed=sn.pseed=sn.opts[i].s;delete sn.edits;state.seed=sn.seed;
+    UIX.prev={};UIX.stack={};UIX.hl=0;EDIT.on=false;EDIT.sel=null;
+    show(compute(sn),false);persist();saveHist();toast('Option '+(i+1)+' selected'+(had?' · manual edits cleared':''));
+  });
   function generate(){
     var errs=[],snap={newFlags:{s1:{},s2:{}},communion:state.communion,auth:members.filter(function(m){return m.box;}).map(function(m){return m.name;}),seed:state.seed||0,at:Date.now(),date:state.date,s1:null,s2:null};
     [['s1','1st session'],['s2','2nd session']].forEach(function(a){
@@ -1835,13 +1944,14 @@ function initApp(){
     if(errs.length){$('errBox').scrollIntoView({behavior:'smooth',block:'center'});return;}
     snap.prev=prevServed(state.date);
     UIX.prev={};UIX.stack={};UIX.hl=0;
-    state.last=snap;show(compute(snap),true);persist();saveHist();updateDate();
+    buildOptions(snap);
+    state.last=snap;state.seed=snap.seed;show(compute(snap),true);persist();saveHist();updateDate();
     if(DESK.matches&&!document.body.classList.contains('wide'))setWide(true,true);
   }
   function show(res,scroll){
     state.result=res;
     $('out').hidden=false;$('dirty').hidden=true;
-    $('shuffleBtn').hidden=!['s1','s2'].some(function(x){return res[x]&&res[x].interns&&res[x].interns.length;});
+    $('shuffleBtn').hidden=false;renderOpts();
     var tot=0,fail=0,warn=0;
     ['s1','s2'].forEach(function(sid){var R=res[sid];if(!R)return;tot+=R.checks.length;fail+=R.checks.filter(function(c){return !c.pass;}).length;warn+=R.notes.filter(function(n){return n.type==='warn';}).length;});
     $('banner').innerHTML='';
@@ -1861,7 +1971,7 @@ function initApp(){
     document.querySelectorAll('#tabs button').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-tab')===state.active));});
   }
   $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;state.active=b.getAttribute('data-tab');applyTab();});
-  $('gen').addEventListener('click',generate);
+  $('gen').addEventListener('click',function(){generate();});
   var DESK=window.matchMedia?window.matchMedia('(min-width:1024px)'):{matches:false};
   function setWide(v,keep){document.body.classList.toggle('wide',!!v);$('panelToggle').textContent=v?'⇥ Show inputs 显示输入':'⇤ Hide inputs 收起输入';if(!keep)try{localStorage.setItem('dumcWide',v?'1':'0');}catch(e){}}
   $('panelToggle').addEventListener('click',function(){setWide(!document.body.classList.contains('wide'));});
@@ -2019,7 +2129,7 @@ function initApp(){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){closePdf();closePick();}});
   $('pdfDl').addEventListener('click',function(){if(pdfState.blob)anchorDownload(pdfState.blob,pdfState.name);});
   $('pdfShare').addEventListener('click',function(){if(pdfState.blob)saveFile(pdfState.blob,pdfState.name,'PDF');});
-  $('shuffleBtn').addEventListener('click',function(){state.seed=(state.seed||0)+1;generate();toast('Reshuffled');});
+  $('shuffleBtn').addEventListener('click',function(){generate();toast('3 new options');});
   var resetTimer=null;
   $('reset').addEventListener('click',function(){
     var b=$('reset');

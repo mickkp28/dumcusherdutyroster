@@ -585,7 +585,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 13 · 7 Dec 2026</div>
+  <div class="ver">Version 14 · 7 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -605,7 +605,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 13 · 7 Dec 2026</div>
+  <div class="ver">Version 14 · 7 Dec 2026</div>
 </section>
 
 </div>
@@ -805,7 +805,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     else if((F&&st===4)||(!F&&st===3))focus=[rng()<0.5?'frontSeating':'backSeating'];
     // then tag along with other duties (about 4–5 in total) — never Offering Box / Cards Confirm (+ Zone 8, Baby Room for boys)
     var ex={box:1,cardsConfirm:1,cardsBoxes:1,gifts:1};
-    if(communion){ex.afterPrayer=1;ex.outside=1;}   // communion week: no After Prayer; Outside Hall is fixed (Downstairs ×2 + Stairs)
+    if(communion){ex.afterPrayer=1;}   // communion week: no After Prayer (an intern may still shadow Outside Hall, which is fixed to Downstairs ×2 + Stairs)
     if(!F){ex.zone8=1;ex.babyRoom=1;}
     var target=4+(rng()<0.5?1:0);
     var plan=focus.slice();
@@ -828,7 +828,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     if(communion&&!outTaken&&plan.indexOf('downstairs')>=0){      // communion week: the Downstairs intern also goes Outside — count it within the 4–5
       while(plan.length>=5){var rm=-1;for(var k=plan.length-1;k>=focus.length;k--){if(plan[k]!=='downstairs'){rm=k;break;}}if(rm<0)break;plan.splice(rm,1);}
       var sbi=plan.indexOf('standby');if(sbi>=0)plan.splice(sbi,1);                                  // Standby ≠ Outside Hall
-      plan.push('outside');outTaken=true;
+      if(plan.indexOf('outside')<0)plan.push('outside');outTaken=true;
     }
     it.plan=plan;
     plan.forEach(function(d){T.push({id:'t'+it.p+d,duty:d,phase:DUTY[d].phase,l:'',t:'',p:it.p,moved:false,trainee:true});});
@@ -904,7 +904,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     else add('info','After Prayer #8 left blank (no extra manpower).');
   }
   if(!vacant){
-    var e4=exSorted().filter(function(p){return !busy(p,'offering');})[0];
+    var e4=exSorted().filter(function(p){return !S.some(function(x){return x.p===p&&x.phase==='offering'&&x.duty!=='belt';});})[0];
     if(e4){s4.p=e4;s4.moved=true;add('flag','Extra usher '+nm(e4)+' covers Standby 4.');}
     else add('info','Standby 4 left EMPTY — Outside Hall has priority.');
   }
@@ -971,9 +971,17 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
   sl('standby').forEach(function(sb){
     if(!sb.p||!isOut(sb.p))return;
     var w1=sb.p;
-    var pool1=range(3,N).filter(function(q){return !!P(q)&&!isIntern(q)&&q!==w1&&!isOut(q)&&!S.some(function(x){return x.p===q&&x.phase==='offering';});}).sort(function(a,b){return cnt(a)-cnt(b)||a-b;});
+    var pool1=range(3,N).filter(function(q){return !!P(q)&&!isIntern(q)&&q!==w1&&!isOut(q)&&!S.some(function(x){return x.p===q&&x.phase==='offering'&&x.duty!=='belt';});}).sort(function(a,b){return (has(a,'belt')?1:0)-(has(b,'belt')?1:0)||cnt(a)-cnt(b)||a-b;});
     if(pool1[0]){sb.p=pool1[0];sb.moved=true;add('flag',nm(w1)+' is at Outside Hall, so '+nm(pool1[0])+' takes Standby '+(sb.t||'')+'.');}
     else{sb.p=null;if(sb.l!=='S4')add('warn','Standby '+(sb.t||'')+' is EMPTY: everyone free is already at Outside Hall, Offering Box or Standby.');}
+  });
+
+  // ---- An empty Standby is filled: first someone with no Offering duty, then the Belt person (Belt + Standby is allowed) ----
+  sl('standby').forEach(function(sb){
+    if(sb.p)return;
+    var cd=range(3,N).filter(function(q){return !!P(q)&&!isIntern(q)&&!isOut(q)&&!isBoxP(q)&&!sl('standby').some(function(x){return x.p===q;})&&!S.some(function(x){return x.p===q&&x.phase==='offering'&&x.duty!=='belt';});})
+      .sort(function(a,b){return (has(a,'belt')?1:0)-(has(b,'belt')?1:0)||cnt(a)-cnt(b)||a-b;});
+    if(cd[0]){sb.p=cd[0];sb.moved=true;add('flag',nm(cd[0])+' takes Standby '+(sb.t||'')+(has(cd[0],'belt')?' (also Close Inside Belt).':'.'));}
   });
 
   // ---- Counting 2 / Confirm 2 / Main Door 2 ----

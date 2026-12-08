@@ -598,7 +598,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 18 · 8 Dec 2026</div>
+  <div class="ver">Version 19 · 8 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -618,7 +618,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 18 · 8 Dec 2026</div>
+  <div class="ver">Version 19 · 8 Dec 2026</div>
 </section>
 
 </div>
@@ -959,7 +959,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
   var needMore=realAuth+(atlBox?1:0)<4;          // still short → any other regular usher (last resort)
   var fbOrder=[8,5,4,3,6,9,10];
   var isOut=function(p){return !!p&&S.some(function(x){return x.duty==='outside'&&x.p===p;});};   // Offering Box holders are never at Outside Hall (both weeks)
-  var okBox=function(p){return (isAuth(p)||(p===2&&!!P(2)))&&!isOut(p);};   // authorised holders first, then the ATL; other ushers only in the second pass below
+  var okBox=function(p){return (isAuth(p)||(p===2&&atlBox))&&!isOut(p);};   // authorised holders first, then the ATL; other ushers only in the second pass below
   var keepOut=function(c){return communion&&c===7&&S.some(function(x){return x.duty==='outside'&&x.p===7;});};   // communion week: the Stairs person must stay Outside
   boxes.forEach(function(b){
     if(okBox(b.p))return;
@@ -974,7 +974,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
       var oa=range(3,N).filter(function(c3){return !!P(c3)&&!isIntern(c3)&&isAuth(c3)&&isOut(c3)&&!boxes.some(function(x){return x.p===c3;});}).sort(function(a,b){return a-b;})[0];
       if(oa)cand=oa;
     }
-    if(!cand&&!!P(2)){   // the ATL only when no authorised usher is left
+    if(!cand&&atlBox){   // the ATL only when the roster has fewer than 4 authorised ushers
       var dupA=orig&&S.some(function(s1){return s1.phase==='offering'&&s1.duty!=='box'&&s1.p===2&&S.some(function(t1){return t1.duty===s1.duty&&t1.p===orig;});});
       if(okBox(2)&&!dupA&&!boxes.some(function(x){return x.p===2;}))cand=2;
     }

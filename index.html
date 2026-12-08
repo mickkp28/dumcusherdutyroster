@@ -239,7 +239,7 @@ td.trn{background:var(--amber-soft)!important;color:var(--amber)}
 .tabbar button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button[aria-current="page"]{color:var(--acc);background:var(--acc-soft)}
 #sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:stretch;justify-content:center}
-#sheet[hidden],#pdfModal[hidden]{display:none}
+#sheet[hidden],#pdfModal[hidden],#intPrompt[hidden]{display:none}
 .sheet-bg{position:absolute;inset:0;background:rgba(10,14,28,.38);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .sheet-card{position:relative;width:100%;max-width:760px;height:100%;max-height:none;display:flex;flex-direction:column;border-radius:0;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
   background:linear-gradient(160deg,rgba(255,255,255,.80),rgba(226,236,255,.72) 55%,rgba(238,230,255,.72));border:0;
@@ -295,6 +295,17 @@ td.trn{background:var(--amber-soft)!important;color:var(--amber)}
 #pdfPages img{display:block;width:100%;min-width:0;cursor:zoom-in;background:#fff;margin:0 0 12px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .pm-foot{display:grid;gap:8px;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));background:rgba(8,11,22,.55)}
 .pm-foot .btn.sec,#pdfModal .pm-foot .btn.sec{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);box-shadow:none}
+.ip-lab small,#ipHint{font-weight:500;color:var(--mute)}
+#intPrompt{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,26,45,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ip-card{width:100%;max-width:420px;background:#fffdfb;color:var(--ink);border-radius:24px;padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px}
+.ip-card>b{font-size:20px;font-weight:800}.ip-card>small{font-size:13px;color:var(--mute);margin-bottom:6px}
+.ip-lab{font-size:13px;font-weight:700;color:var(--mute);margin:8px 2px 2px}
+.ip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ip-grid button{min-height:64px;border-radius:16px;border:1.5px solid #d8deea;background:#fff;color:var(--ink);font-weight:800;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px}
+.ip-grid button small{font-size:11px;font-weight:600;color:var(--mute);line-height:1.15;text-align:center}
+.ip-grid button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}.ip-grid button[aria-pressed="true"] small{color:rgba(255,255,255,.9)}
+.ip-grid button.sug:not([aria-pressed="true"]){border-color:var(--acc)}
+.ip-foot{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:10px}.ip-foot .btn{margin:0;min-height:50px;font-size:16px}
 .pm-hint{color:rgba(255,255,255,.82);font-size:13px;text-align:center;padding:0 16px 8px}
 #pdfPages.zoom img{width:1500px;max-width:none;cursor:zoom-out}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:rgba(20,24,40,.88);color:#fff;padding:12px 18px;border-radius:16px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;max-width:88%;text-align:center;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
@@ -587,7 +598,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 15 · 7 Dec 2026</div>
+  <div class="ver">Version 16 · 8 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -607,7 +618,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 15 · 7 Dec 2026</div>
+  <div class="ver">Version 16 · 8 Dec 2026</div>
 </section>
 
 </div>
@@ -617,6 +628,16 @@ html,:root{color-scheme:light only}
   <button type="button" data-view="members"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3.5 19c.5-3.4 2.6-5 5.5-5s5 1.6 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.5 14.2c2.4.1 3.8 1.4 4.2 4"/></svg>Members 成员</button>
 </nav>
 
+<div id="intPrompt" hidden>
+  <div class="ip-card" role="dialog" aria-modal="true" aria-labelledby="ipTitle">
+    <b id="ipTitle"></b><small id="ipSub"></small>
+    <div class="ip-lab">Gender 性别</div>
+    <div class="seg" id="ipG"><button type="button" data-g="F" aria-pressed="true">Girl 女</button><button type="button" data-g="M" aria-pressed="false">Boy 男</button></div>
+    <div class="ip-lab">Which training is this session? 这堂是第几次培训？<span id="ipHint"></span></div>
+    <div class="ip-grid" id="ipS"></div>
+    <div class="ip-foot"><button type="button" class="btn sec" id="ipCancel">Cancel 取消</button><button type="button" class="btn" id="ipOk">Confirm 确定</button></div>
+  </div>
+</div>
 <div id="sheet" hidden>
   <div class="sheet-bg" data-close></div>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -1628,6 +1649,7 @@ function initApp(){
     $('svcDate').value=state.date;
     $('dateSub').textContent=fmtDate(state.date)+(hist.some(function(x){return x.date===state.date;})?' · a saved roster exists; generating replaces it':'');
   }
+  function itr(m,sid){return (m&&m.intern&&sid&&m.intern[sid])||(m&&m.intern&&m.intern.s)||1;}   // an intern's training number for one session
   function findM(n){var k=norm(n);for(var i=0;i<members.length;i++)if(norm(members[i].name)===k)return members[i];return null;}
   function uid(){return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
@@ -1686,7 +1708,7 @@ function initApp(){
     var regN=0,intN=0,h='';
     names.forEach(function(n){
       var m=findM(n);
-      if(m&&m.intern){intN++;h+='<span class="chip intern"><b>INTERN</b>'+esc(n)+'<em>'+(m.intern.g==='M'?'Boy':'Girl')+' #'+m.intern.s+'</em></span>';}
+      if(m&&m.intern){intN++;h+='<span class="chip intern"><b>INTERN</b>'+esc(n)+'<em>'+(m.intern.g==='M'?'Boy':'Girl')+' #'+itr(m,sid)+'</em></span>';}
       else{regN++;var tag=regN===1?'TL':regN===2?'ATL':regN<=10?'P'+regN:'X'+(regN-10);h+='<span class="chip"><b>'+tag+'</b>'+esc(n)+(m&&m.box?'<em>Box</em>':'')+'</span>';}
     });
     box.innerHTML=h;
@@ -1712,8 +1734,46 @@ function initApp(){
   }
   $('comSwitch').addEventListener('change',function(){setCom($('comSwitch').checked);persist();markDirty();});
 
+  /* ---------- intern training prompt (asked when an intern is chosen for a session) ---------- */
+  var ipq={list:[],sid:null,m:null,g:'F',s:1,done:null};
+  function focusHint(g,st){
+    var F=g==='F';
+    if(st===1)return 'Downstairs';
+    if(F&&st===2)return 'Stairs';
+    if((F&&st===3)||(!F&&st===2))return 'Main Door';
+    if((F&&st===4)||(!F&&st===3))return 'Seating';
+    return 'Mixed 综合';
+  }
+  function ipDraw(){
+    var cur=ipq.m.intern,last=cur[ipq.sid]||cur.s,sug=Math.min(6,last+1);
+    $('ipTitle').textContent=ipq.m.name+' · '+(ipq.sid==='s1'?'1st Session 第一堂':'2nd Session 第二堂');
+    $('ipSub').textContent='Saved before: Training #'+last+' · suggested next: #'+sug;
+    $('ipHint').textContent='';
+    $('ipG').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-g')===ipq.g));});
+    $('ipS').innerHTML=[1,2,3,4,5,6].map(function(i){return '<button type="button" data-s="'+i+'" class="'+(i===sug?'sug':'')+'" aria-pressed="'+(i===ipq.s)+'">#'+i+'<small>'+focusHint(ipq.g,i)+(i===sug?' · next':'')+'</small></button>';}).join('');
+  }
+  function ipNext(){
+    var m=ipq.list.shift();
+    if(!m){$('intPrompt').hidden=true;var d=ipq.done;ipq.done=null;if(d)d(true);return;}
+    ipq.m=m;ipq.g=m.intern.g;ipq.s=Math.min(6,(m.intern[ipq.sid]||m.intern.s)+ (ipq.bump?1:0));
+    ipDraw();$('intPrompt').hidden=false;
+  }
+  // ask for each intern in `ms`, for session `sid`; done(true) when all confirmed, done(false) if cancelled
+  function askInterns(ms,sid,done){ipq.list=ms.slice();ipq.sid=sid;ipq.done=done;ipq.bump=true;ipNext();}
+  $('ipG').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ipq.g=b.getAttribute('data-g');ipDraw();});
+  $('ipS').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ipq.s=parseInt(b.getAttribute('data-s'),10);ipDraw();});
+  $('ipOk').addEventListener('click',function(){
+    var m=ipq.m;m.intern.g=ipq.g;m.intern[ipq.sid]=ipq.s;m.intern.s=ipq.s;
+    if(pick&&pick.conf)pick.conf[norm(m.name)]=true;
+    saveMembers();ipq.bump=false;ipNext();
+  });
+  $('ipCancel').addEventListener('click',function(){
+    var m=ipq.m;if(m&&pick&&pick.sel)delete pick.sel[norm(m.name)];
+    ipq.list=[];$('intPrompt').hidden=true;var d=ipq.done;ipq.done=null;if(pick&&pick.rows&&!$('sheet').hidden)renderPick();if(d)d(false);
+  });
+
   /* ---------- member picker sheet ---------- */
-  var pick={sid:null,rows:[],sel:{}};
+  var pick={sid:null,rows:[],sel:{},conf:{}};
   function pickRows(sid){
     var typed=parseList($(sid+'Names').value),rows=members.map(function(m){return {name:m.name,m:m};});
     typed.forEach(function(n){if(!findM(n))rows.push({name:n,m:null});});
@@ -1748,7 +1808,7 @@ function initApp(){
         if(m.atl){bd.push('<i class="atl">ATL</i>');if(!cls)cls='atl';}
         if(m.box)bd.push('<i>Offering Box</i>');
         if(pick.prev){var lw=[];if(pick.prev.box.indexOf(r.name)>=0)lw.push('Box');if(pick.prev.counting.indexOf(r.name)>=0)lw.push('Counting');if(pick.prev.stairs.indexOf(r.name)>=0)lw.push('Stairs');if(lw.length)bd.push('<i class="lw">Last wk: '+lw.join('/')+'</i>');}
-        if(m.intern){bd.push('<i class="int">'+(m.intern.g==='M'?'Boy':'Girl')+' intern #'+m.intern.s+'</i>');cls='int';}
+        if(m.intern){bd.push('<i class="int">'+(m.intern.g==='M'?'Boy':'Girl')+' intern #'+itr(m,pick.sid)+'</i>');cls='int';}
       } else bd.push('<i>Not in Members</i>');
       h+='<button type="button" class="pick" data-l="'+L+'" data-i="'+i+'" aria-pressed="'+on+'"><span class="av '+cls+'">'+esc(ini(r.name))+'</span><span class="tx"><b>'+esc(r.name)+'</b>'+(bd.length?'<span class="badges">'+bd.join('')+'</span>':'')+'</span><span class="ck">✓</span></button>';
     });
@@ -1759,8 +1819,8 @@ function initApp(){
   }
   function openPick(sid){
     pick.prev=prevServed(state.date);$('sheetS1').hidden=sid!=='s2';
-    pick.sid=sid;pick.rows=pickRows(sid);pick.sel={};pick.q='';$('sheetSearch').value='';try{pick.dir=parseInt(localStorage.getItem('dumcPickDir'),10)===-1?-1:1;}catch(e){pick.dir=1;}
-    parseList($(sid+'Names').value).forEach(function(n){pick.sel[norm(n)]=true;});
+    pick.sid=sid;pick.rows=pickRows(sid);pick.sel={};pick.conf={};pick.q='';$('sheetSearch').value='';try{pick.dir=parseInt(localStorage.getItem('dumcPickDir'),10)===-1?-1:1;}catch(e){pick.dir=1;}
+    parseList($(sid+'Names').value).forEach(function(n){pick.sel[norm(n)]=true;pick.conf[norm(n)]=true;});
     $('sheetTitle').textContent=(sid==='s1'?'1st Session 第一堂':'2nd Session 第二堂');
     renderPick();$('sheet').hidden=false;document.body.style.overflow='hidden';
   }
@@ -1769,7 +1829,10 @@ function initApp(){
   $('sheetList').addEventListener('click',function(e){
     var b=e.target.closest('.pick');if(!b)return;
     var r=pick.rows[parseInt(b.getAttribute('data-i'),10)],k=norm(r.name);
-    if(pick.sel[k])delete pick.sel[k];else pick.sel[k]=true;
+    if(pick.sel[k])delete pick.sel[k];else{
+      pick.sel[k]=true;
+      if(r.m&&r.m.intern){delete pick.conf[k];b.setAttribute('aria-pressed','true');askInterns([r.m],pick.sid,function(ok){renderPick();});return;}
+    }
     b.setAttribute('aria-pressed',String(!!pick.sel[k]));pickInfo();
   });
   $('sheet').addEventListener('click',function(e){if(e.target.closest('[data-close]'))closePick();});
@@ -1792,6 +1855,8 @@ function initApp(){
   $('sheetS1').addEventListener('click',function(){var l=parseList($('s1Names').value);if(!l.length){toast('1st session is empty');return;}pickSet(l);});
   $('sheetNone').addEventListener('click',function(){pick.sel={};renderPick();});
   $('sheetDone').addEventListener('click',function(){
+    var need=pick.rows.filter(function(r){return pick.sel[norm(r.name)]&&r.m&&r.m.intern&&!pick.conf[norm(r.name)];}).map(function(r){return r.m;});
+    if(need.length){askInterns(need,pick.sid,function(ok){if(ok)$('sheetDone').click();else renderPick();});return;}
     var ch=pick.rows.filter(function(r){return pick.sel[norm(r.name)];});
     var reg=ch.filter(function(r){return !(r.m&&r.m.intern);}),ints=ch.filter(function(r){return r.m&&r.m.intern;});
     var tl=reg.filter(function(r){return r.m&&r.m.tl;})[0];
@@ -1858,7 +1923,7 @@ function initApp(){
   $('memList').addEventListener('click',function(e){
     var t=e.target.closest('button');if(!t)return;
     var row=t.closest('[data-id]'),id=row&&row.getAttribute('data-id'),m=members.filter(function(x){return x.id===id;})[0],act=t.getAttribute('data-act');
-    if(act==='nextall'){members.forEach(function(x){if(x.intern&&x.intern.s<6)x.intern.s++;});memChanged();toast('Interns moved to next training');return;}
+    if(act==='nextall'){members.forEach(function(x){if(x.intern){['s','s1','s2'].forEach(function(k){if(x.intern[k]&&x.intern[k]<6)x.intern[k]++;});}});memChanged();toast('Interns moved to next training');return;}
     if(!m)return;
     if(t.hasAttribute('data-tag')){
       var k=t.getAttribute('data-tag');
@@ -1899,7 +1964,7 @@ function initApp(){
     var t=e.target;if(t.tagName!=='SELECT')return;
     var row=t.closest('[data-id]'),m=members.filter(function(x){return x.id===row.getAttribute('data-id');})[0];
     if(!m||!m.intern)return;
-    if(t.getAttribute('data-f')==='g')m.intern.g=t.value;else m.intern.s=parseInt(t.value,10)||1;
+    if(t.getAttribute('data-f')==='g')m.intern.g=t.value;else{m.intern.s=parseInt(t.value,10)||1;delete m.intern.s1;delete m.intern.s2;}
     saveMembers();refreshAll();markDirty();
   });
 
@@ -1949,7 +2014,7 @@ function initApp(){
     [['s1','1st session'],['s2','2nd session']].forEach(function(a){
       var names=parseList($(a[0]+'Names').value);if(!names.length)return;
       var regs=0;
-      names.forEach(function(n){var m=findM(n);if(m&&m.intern)snap.newFlags[a[0]][norm(n)]={g:m.intern.g,s:m.intern.s};else regs++;});
+      names.forEach(function(n){var m=findM(n);if(m&&m.intern)snap.newFlags[a[0]][norm(n)]={g:m.intern.g,s:itr(m,a[0])};else regs++;});
       if(!regs)errs.push(a[1]+': add at least one regular (non-intern) name.');else snap[a[0]]=names;
     });
     if(!snap.s1&&!snap.s2&&!errs.length)errs.push('Add names for at least one session (use “Choose members” or type them).');
@@ -2158,10 +2223,13 @@ function initApp(){
 
   /* ---------- live sync (active only when the page is served with an /api/state endpoint, e.g. on Vercel) ---------- */
   function chip(t,cls){var c=$('liveChip');if(!t){c.hidden=true;return;}c.hidden=false;c.textContent=t;c.className='live'+(cls?' '+cls:'');}
+  function normIntern(i){
+    if(!i)return null;var c=function(v){v=parseInt(v,10);return v>=1&&v<=6?v:0;};
+    var o={g:i.g==='M'?'M':'F',s:c(i.s)||1};if(c(i.s1))o.s1=c(i.s1);if(c(i.s2))o.s2=c(i.s2);return o;
+  }
   function normMembers(ml){
     return (Array.isArray(ml)?ml:[]).filter(function(m){return m&&m.name;}).map(function(m){
-      return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,
-        intern:m.intern?{g:m.intern.g==='M'?'M':'F',s:Math.min(6,Math.max(1,parseInt(m.intern.s,10)||1))}:null};});
+      return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,intern:normIntern(m.intern)};});
   }
   function shared(){
     var lg='';try{lg=localStorage.getItem(LKEY)||'';}catch(e){}
@@ -2293,7 +2361,7 @@ function initApp(){
 
   /* ---------- restore ---------- */
   var SEED_NAMES=["Amanda Wee", "Crystal", "Joanne Loh", "Angel", "Boey", "Bonnie", "Candice", "Carina", "Casswen", "Catherine Woo", "Celestina", "Chooi Huang", "Eddie Lim", "Ian Ong", "Jamie", "Jing Jing", "Johnny", "Julie", "Kaidi 凯迪", "KC Wong", "Kellie", "Khim Ooi", "Koay Sim Ai", "Kok Weng", "Wei Lin", "Michael Koay", "Michelle Wong", "Monica Tan", "Pei Ling", "Qian Hui", "Richardphee", "Sean Lee", "Sheen", "Wei Ling", "Wendy", "Xiao Hui", "Yoke Ying", "Yon Kok", "Yvonne Yap", "Joanne Ooi"],SKEY='dumcUsherSeed.v1';
-  try{var mr=localStorage.getItem(MKEY);if(mr){var ml=JSON.parse(mr);if(Array.isArray(ml))members=ml.filter(function(m){return m&&m.name;}).map(function(m){return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,intern:m.intern?{g:m.intern.g==='M'?'M':'F',s:Math.min(6,Math.max(1,parseInt(m.intern.s,10)||1))}:null};});}}catch(e){}
+  try{var mr=localStorage.getItem(MKEY);if(mr){var ml=JSON.parse(mr);if(Array.isArray(ml))members=ml.filter(function(m){return m&&m.name;}).map(function(m){return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,intern:normIntern(m.intern)};});}}catch(e){}
   try{if(!localStorage.getItem(SKEY)){var have={};members.forEach(function(m){have[m.name.toLowerCase()]=1;});
     SEED_NAMES.forEach(function(n){if(!have[n.toLowerCase()])members.push({id:uid(),name:n,tl:false,atl:false,box:false,intern:null});});
     localStorage.setItem(SKEY,'1');saveMembers();}}catch(e){}

@@ -598,7 +598,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 16 · 8 Dec 2026</div>
+  <div class="ver">Version 17 · 8 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -618,7 +618,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 16 · 8 Dec 2026</div>
+  <div class="ver">Version 17 · 8 Dec 2026</div>
 </section>
 
 </div>
@@ -935,7 +935,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
 
   // ---- Rule 2: Offering Box only authorized persons ----
   var boxes=sl('box');
-  var swapOrder=extraIds.concat([6,9,10,7,2]); // extras first; Stairs (P7) next; the ATL is the very last resort
+  var swapOrder=extraIds.concat([6,9,10,7]); // extras first; Stairs (P7) next; an authorised usher at Outside Hall, then the ATL, are the last resorts
   var realAuth=range(3,N).filter(function(p){return isAuth(p);}).length;
   var atlBox=!!P(2)&&realAuth<4;                 // not enough authorised holders → ATL becomes a holder
   var needMore=realAuth+(atlBox?1:0)<4;          // still short → any other regular usher (last resort)
@@ -951,6 +951,14 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
       var c=swapOrder[i];
       var dup=orig&&S.some(function(s1){return s1.phase==='offering'&&s1.duty!=='box'&&s1.p===c&&S.some(function(t1){return t1.duty===s1.duty&&t1.p===orig;});});   // never hand a duty to someone who already has it
       if(okBox(c)&&!dup&&!keepOut(c)&&!boxes.some(function(x){return x.p===c;})){cand=c;break;}
+    }
+    if(!cand&&!communion){   // an authorised usher who is at Outside Hall takes the Box (Outside is re-staffed below) — always before the ATL
+      var oa=range(3,N).filter(function(c3){return !!P(c3)&&!isIntern(c3)&&isAuth(c3)&&isOut(c3)&&!boxes.some(function(x){return x.p===c3;});}).sort(function(a,b){return a-b;})[0];
+      if(oa)cand=oa;
+    }
+    if(!cand&&!!P(2)){   // the ATL only when no authorised usher is left
+      var dupA=orig&&S.some(function(s1){return s1.phase==='offering'&&s1.duty!=='box'&&s1.p===2&&S.some(function(t1){return t1.duty===s1.duty&&t1.p===orig;});});
+      if(okBox(2)&&!dupA&&!boxes.some(function(x){return x.p===2;}))cand=2;
     }
     if(!cand){   // second pass: nobody on the list is free → any other regular usher (last resort, so the box is never left empty)
       var any=extraIds.concat(fbOrder).concat([2,7]);
@@ -1165,6 +1173,17 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     fix:'Need 3 people who are not at Outside Hall or on Stairs. Add more names.'});
 
   ints.forEach(function(it){counts[it.p-1]=loadOf(T.filter(function(x){return x.p===it.p;}))+gl.filter(function(x){return x.p===it.p;}).length;});
+  // intern's After Worship Prayer place is #8 (or #7 for a second intern), never #1–#6
+  (function(){
+    var apS=S.filter(function(x){return x.duty==='afterPrayer'&&!x.trainee;});
+    var spots=[apS.filter(function(x){return x.l==='#8';})[0],apS.filter(function(x){return x.l==='#7';})[0]].filter(Boolean);
+    for(var ti=T.length-1;ti>=0;ti--){
+      if(T[ti].duty!=='afterPrayer')continue;
+      var sp=spots.shift();if(!sp)continue;                    // no #7/#8 left: stays an extra tag-along
+      var was=sp.p;sp.p=T[ti].p;sp.trainee=true;sp.moved=true;T.splice(ti,1);if(was&&!isIntern(was)&&counts[was-1]>0)counts[was-1]--;
+      add('info','🎓 After Prayer '+sp.l+' = intern '+nm(sp.p)+(was?' ('+nm(was)+' is released from this place).':'.'));
+    }
+  })();
   S.push.apply(S,T);
 
   return {sid:sid,names:names,kinds:kinds,interns:ints,S:S,notes:notes,checks:checks,counts:counts,vacant:vacant,rebalanced:rebalanced,swapped:swapped,communion:communion};

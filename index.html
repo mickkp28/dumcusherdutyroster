@@ -598,7 +598,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 17 · 8 Dec 2026</div>
+  <div class="ver">Version 18 · 8 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -618,7 +618,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 17 · 8 Dec 2026</div>
+  <div class="ver">Version 18 · 8 Dec 2026</div>
 </section>
 
 </div>
@@ -873,6 +873,24 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
   var fsl=sl('frontSeating'),fEmpty=fsl.filter(function(x){return !x.p;});
   if(fsl.length===2&&fEmpty.length===1){S.splice(S.indexOf(fEmpty[0]),1);add('info','Not enough ushers → Front Seating 1 person.');}
   syncCards();
+
+  // ---- COMMUNION WEEK: Downstairs/Stairs people go Outside and cannot hold the Box → keep authorised ushers off those posts ----
+  if(communion){
+    var atOutPost=function(q){return sl('downstairs').concat(sl('stairs')).some(function(x){return x.p===q;});};
+    var freeAuth=function(){return range(3,N).filter(function(q){return !!P(q)&&!isIntern(q)&&isAuth(q)&&!atOutPost(q);}).length;};
+    var guard=0;
+    while(freeAuth()<4&&guard++<6){
+      var postA=sl('downstairs').concat(sl('stairs')).filter(function(x){return x.p&&x.p>=3&&!isIntern(x.p)&&isAuth(x.p);})[0];
+      if(!postA)break;
+      var postB=S.filter(function(x){return x.p&&x.p>=3&&!isIntern(x.p)&&!isAuth(x.p)&&!atOutPost(x.p)&&(x.duty==='mainDoor'||x.duty==='frontSeating'||x.duty==='backSeating')&&
+        !S.some(function(y){return y.p===postA.p&&y.duty===x.duty;})&&!S.some(function(y){return y.p===x.p&&y!==x&&(y.duty==='mainDoor'||y.duty==='frontSeating'||y.duty==='backSeating');});})[0];
+      if(!postB)break;
+      var pa=postA.p,pb=postB.p;
+      postA.p=pb;postB.p=pa;postA.moved=true;postB.moved=true;
+      add('flag','Communion week: '+nm(pa)+' (authorised for Offering Box) swapped with '+nm(pb)+' — '+nm(pb)+' takes '+DUTY[postA.duty].en+', '+nm(pa)+' takes '+DUTY[postB.duty].en+' so '+nm(pa)+' can hold an Offering Box.');
+    }
+    syncCards();
+  }
 
   // ---- COMMUNION WEEK: no After Worship Prayer; Outside Hall = 3 (2 from Downstairs + 1 from Stairs) ----
   var outP=[];

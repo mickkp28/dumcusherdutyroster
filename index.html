@@ -598,7 +598,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 21 · 15 Dec 2026</div>
+  <div class="ver">Version 22 · 15 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -618,7 +618,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 21 · 15 Dec 2026</div>
+  <div class="ver">Version 22 · 15 Dec 2026</div>
 </section>
 
 </div>
@@ -1140,6 +1140,25 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
   (function(){
     var bt=sl('belt')[0];
     if(bt&&!bt.p&&P(2)){bt.p=2;bt.moved=true;add('flag','Close Inside Belt: nobody free → ATL '+nm(2)+' closes it.');}
+  })();
+  // ---- Back Door must have 2 people: a free regular usher (no Ending duty yet), else the 2nd Stage Prayer / Front Door person moves over ----
+  (function(){
+    var bd=sl('backDoor').filter(function(x){return !x.p;})[0];
+    if(!bd)return;
+    var hasEnd=function(q){return S.some(function(y){return y.p===q&&y.phase==='end'&&y!==bd;});};
+    var inBD=sl('backDoor').map(function(x){return x.p;}).filter(Boolean);
+    var free=range(3,N).filter(function(q){return !!P(q)&&!isIntern(q)&&inBD.indexOf(q)<0&&!hasEnd(q);}).sort(function(a,b){return cnt(a)-cnt(b)||a-b;})[0];
+    if(free){bd.p=free;bd.moved=true;add('flag','Back Door must have 2 → '+nm(free)+' added.');return;}
+    var srcs=['stagePrayer','frontDoor'];
+    for(var i=0;i<srcs.length;i++){
+      var sx=sl(srcs[i]).filter(function(x){return x.p&&!isIntern(x.p)&&inBD.indexOf(x.p)<0;});
+      if(sl(srcs[i]).filter(function(x){return x.p;}).length>=2&&sx.length){
+        var mv=sx[sx.length-1],q=mv.p;
+        bd.p=q;bd.moved=true;mv.p=null;
+        add('flag','Back Door must have 2 → '+nm(q)+' moves from '+DUTY[srcs[i]].en+' (it runs with 1 person this week).');
+        S.splice(S.indexOf(mv),1);return;
+      }
+    }
   })();
   // intern's After Worship Prayer place is #8 (or #7 for a second intern), never #1–#6
   (function(){

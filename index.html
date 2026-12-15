@@ -598,7 +598,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 24 · 15 Dec 2026</div>
+  <div class="ver">Version 25 · 15 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -618,7 +618,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 24 · 15 Dec 2026</div>
+  <div class="ver">Version 25 · 15 Dec 2026</div>
 </section>
 
 </div>
@@ -833,6 +833,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     if(!F){ex.zone8=1;ex.babyRoom=1;}
     var target=4+(rng()<0.5?1:0);
     var plan=focus.slice();
+    if(!communion&&focus.indexOf('stairs')<0)plan.push('afterPrayer');   // every intern is on After Worship Prayer (#8, or #7) — except the Stairs intern (Stairs person has no After Prayer)
     var okAdd=function(id){
       var c=plan.concat([id]);
       if(c.filter(function(d){return DUTY[d].phase==='end';}).length>1)return false;                       // ending: one duty only
@@ -844,6 +845,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
       if(c.indexOf('stairs')>=0&&c.indexOf('afterPrayer')>=0)return false;                              // Stairs person: no After Prayer
       if(c.indexOf('counting')>=0&&c.indexOf('countConfirm')>=0)return false;                           // Counting ≠ Counting Confirm
       if(c.indexOf('standby')>=0&&c.indexOf('outside')>=0)return false;                                 // Standby ≠ Outside Hall
+      if(c.indexOf('belt')>=0&&c.indexOf('outside')>=0)return false;                                   // Close Inside Belt ≠ Outside Hall
       return loadOf(c.map(function(d){return {duty:d};}))<=5;
     };
     var pl=DUTIES.map(function(d){return d.id;}).filter(function(id){return !ex[id]&&plan.indexOf(id)<0;});
@@ -851,9 +853,10 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     pl.forEach(function(id){if(plan.length>=target)return;if(okAdd(id))plan.push(id);});
     if(communion&&!outTaken&&plan.indexOf('downstairs')>=0){      // communion week: the Downstairs intern also goes Outside — count it within the 4–5
       while(plan.length>=5){var rm=-1;for(var k=plan.length-1;k>=focus.length;k--){if(plan[k]!=='downstairs'){rm=k;break;}}if(rm<0)break;plan.splice(rm,1);}
-      var sbi=plan.indexOf('standby');if(sbi>=0)plan.splice(sbi,1);                                  // Standby ≠ Outside Hall
+      var sbi=plan.indexOf('standby');if(sbi>=0)plan.splice(sbi,1);var bli=plan.indexOf('belt');if(bli>=0)plan.splice(bli,1);                                  // Standby ≠ Outside Hall
       if(plan.indexOf('outside')<0)plan.push('outside');outTaken=true;
     }
+    pl.forEach(function(id){if(plan.length>=4)return;if(plan.indexOf(id)<0&&okAdd(id))plan.push(id);});   // keep the intern at 4–5 after the Outside / Belt adjustments
     it.plan=plan;
     plan.forEach(function(d){T.push({id:'t'+it.p+d,duty:d,phase:DUTY[d].phase,l:'',t:'',p:it.p,moved:false,trainee:true});});
     var nmD=function(d){return DUTY[d].en+' '+DUTY[d].zh;};
@@ -1107,7 +1110,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
         // make room (keep the intern at 4–5 duties): drop the last random tag-along that is not the training focus
         var tries=0;
         while(plan.length>=5&&tries++<6){
-          var di2=-1;for(var q=plan.length-1;q>=0;q--){if(['downstairs','stairs'].indexOf(plan[q])<0&&q>0&&T.some(function(t){return t.p===it.p&&t.duty===plan[q];})){di2=q;break;}}
+          var di2=-1;for(var q=plan.length-1;q>=0;q--){if(['downstairs','stairs','afterPrayer'].indexOf(plan[q])<0&&q>0&&T.some(function(t){return t.p===it.p&&t.duty===plan[q];})){di2=q;break;}}
           if(di2<0)break;
           var dd=plan[di2];plan.splice(di2,1);
         }
@@ -1194,6 +1197,17 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
   var cardHelper=syncCards();
   if(cardHelper)add('flag','Not enough ushers for Cards → '+nm(cardHelper)+' (Main Door) helps with Cards.');
 
+  // ---- Close Inside Belt and Outside Hall can never be the same person ----
+  (function(){
+    var bt=sl('belt')[0];
+    if(!bt||!bt.p||!sl('outside').some(function(o){return o.p===bt.p;}))return;
+    var was=bt.p;
+    var inOut=function(q){return sl('outside').some(function(o){return o.p===q;});};
+    var c=range(3,N).filter(function(q){return !!P(q)&&!isIntern(q)&&q!==was&&!inOut(q);}).sort(function(a,b){return cnt(a)-cnt(b)||a-b;})[0];
+    if(!c&&P(2)&&!inOut(2))c=2;
+    if(c){bt.p=c;bt.moved=true;add('flag','Close Inside Belt: '+nm(was)+' is at Outside Hall → '+nm(c)+' closes the Belt instead.');}
+    else add('warn','Close Inside Belt and Outside Hall are the same person ('+nm(was)+') — no one else is free.');
+  })();
   /* ---------------- AUTO-CHECKS (regular team only) ---------------- */
   var checks=[];
   var ap=sl('afterPrayer');

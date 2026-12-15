@@ -220,6 +220,7 @@ td.trn{background:var(--amber-soft)!important;color:var(--amber)}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{border-radius:999px;padding:5px 11px;font-size:13px;font-weight:650;background:var(--off);color:var(--mute);min-height:30px}
 .tag[aria-pressed="true"]{background:var(--acc-soft);color:var(--acc)}
+.tag.gen{margin-left:2px}
 .tag.new[aria-pressed="true"]{background:var(--amber-soft);color:var(--amber)}
 .m-edit{flex:1;min-width:0;font:inherit;font-weight:700;font-size:17px;padding:8px 10px;border-radius:11px;border:1px solid var(--line);background:var(--field);color:inherit}
 .m-act{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;flex:none}
@@ -598,7 +599,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 25 · 15 Dec 2026</div>
+  <div class="ver">Version 26 · 15 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -618,7 +619,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 25 · 15 Dec 2026</div>
+  <div class="ver">Version 26 · 15 Dec 2026</div>
 </section>
 
 </div>
@@ -740,6 +741,7 @@ function range(a,b){var r=[];for(var i=a;i<=b;i++)r.push(i);return r;}
 function hashStr(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
+var GEN={};   // normalised name -> 'F' | 'M' (set by compute)
 function generateSession(raw,flags,auth,communion,seed,sid,pseed){
   // ---- split names: regular (TL, ATL, P3..P10, extras) vs New/Intern ----
   var reg=[],ints=[];
@@ -1157,16 +1159,21 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
       });
     });
   })();
-  // intern's After Worship Prayer place is #8 (or #7 for a second intern), never #1–#6
+  // ---- After Worship Prayer is filled in order: #1–#6, then #7, then #8 (regular ushers first, then extras, then interns) — no gaps ----
   (function(){
-    var apS=S.filter(function(x){return x.duty==='afterPrayer'&&!x.trainee;});
-    var spots=[apS.filter(function(x){return x.l==='#8';})[0],apS.filter(function(x){return x.l==='#7';})[0]].filter(Boolean);
-    for(var ti=T.length-1;ti>=0;ti--){
-      if(T[ti].duty!=='afterPrayer')continue;
-      var sp=spots.shift();if(!sp)continue;                    // no #7/#8 left: stays an extra tag-along
-      var was=sp.p;sp.p=T[ti].p;sp.trainee=true;sp.moved=true;T.splice(ti,1);
-      add('info','🎓 After Prayer '+sp.l+' = intern '+nm(sp.p)+(was?' ('+nm(was)+' is released from this place).':'.'));
-    }
+    var apS=S.filter(function(x){return x.duty==='afterPrayer';}).sort(function(a,b){return parseInt(String(a.l).slice(1),10)-parseInt(String(b.l).slice(1),10);});
+    if(!apS.length)return;
+    var regs=[],ims=[];
+    apS.forEach(function(x){if(!x.p)return;if(isIntern(x.p))ims.push({p:x.p,trainee:!!x.trainee});else regs.push({p:x.p,trainee:false,moved:x.moved});});
+    for(var ti=T.length-1;ti>=0;ti--){if(T[ti].duty==='afterPrayer'){ims.unshift({p:T[ti].p,trainee:true,fromT:T[ti]});}}
+    var all=regs.concat(ims),cap=apS.length;
+    apS.forEach(function(x,i){
+      var e=all[i];
+      x.p=e?e.p:null;x.trainee=e&&e.trainee?true:undefined;x.moved=!!(e&&(e.moved||isIntern(e.p)));
+      if(e&&e.fromT)T.splice(T.indexOf(e.fromT),1);
+    });
+    all.slice(cap).forEach(function(e){if(!e.fromT&&isIntern(e.p))T.push({id:'t'+e.p+'afterPrayer',duty:'afterPrayer',phase:'after',l:'',t:'',p:e.p,moved:false,trainee:true});});
+    ims.forEach(function(e){var sx=apS.filter(function(x){return x.p===e.p;})[0];if(sx)add('info','🎓 After Prayer '+sx.l+' = intern '+nm(e.p)+'.');});
   })();
   // ---- Rule 5: balance the workload as evenly as possible (regular ushers only; TL/ATL/interns are not part of it) ----
   var MOVABLE=communion?['backDoor','frontDoor','stagePrayer','seatEntrance','mainDoor','backSeating','frontSeating','cardsConfirm','belt','zone8','gifts','babyRoom','counting','countConfirm']:['backDoor','frontDoor','stagePrayer','seatEntrance','mainDoor','downstairs','backSeating','frontSeating','cardsConfirm','belt','zone8','gifts','babyRoom','counting','countConfirm'];
@@ -1207,6 +1214,18 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     if(!c&&P(2)&&!inOut(2))c=2;
     if(c){bt.p=c;bt.moved=true;add('flag','Close Inside Belt: '+nm(was)+' is at Outside Hall → '+nm(c)+' closes the Belt instead.');}
     else add('warn','Close Inside Belt and Outside Hall are the same person ('+nm(was)+') — no one else is free.');
+  })();
+  // ---- Zone 8 must be a woman ----
+  (function(){
+    var gOf=function(q){return isIntern(q)?((ints.filter(function(it){return it.p===q;})[0]||{}).g||''):(GEN[norm(P(q)||'')]||'');};
+    var z=sl('zone8')[0];
+    if(!z)return;
+    if(z.p&&gOf(z.p)==='F')return;
+    var was=z.p;
+    var c=range(3,N).filter(function(q){return !!P(q)&&!isIntern(q)&&q!==was&&gOf(q)==='F'&&!busy(q,'announce')&&!clash(q,'zone8');}).sort(function(a,b){return cnt(a)-cnt(b)||a-b;})[0];
+    if(!c)c=range(3,N).filter(function(q){var it=ints.filter(function(z){return z.p===q;})[0];return !!P(q)&&isIntern(q)&&gOf(q)==='F'&&!busy(q,'announce')&&it&&it.plan.length<5&&it.plan.indexOf('zone8')<0;})[0];
+    if(c){z.p=c;z.moved=true;add('flag','Zone 8 must be a woman → '+nm(c)+(was?' replaces '+nm(was):'')+'.');}
+    else add('warn','Zone 8 must be a woman but no woman is free'+(was?' — '+nm(was)+' is kept':'')+'.');
   })();
   /* ---------------- AUTO-CHECKS (regular team only) ---------------- */
   var checks=[];
@@ -1322,6 +1341,7 @@ function loadOfS(list){
 function recount(R){R.counts=R.names.map(function(n,i){return n?loadOfS(R.S.filter(function(x){return x.p===i+1;})):0;});}
 function compute(snap){
   var auth=new Set((snap.auth||[]).map(norm));
+  GEN=snap.gender||{};
   var out={communion:!!snap.communion,authList:snap.auth||[],at:snap.at||Date.now(),date:snap.date||'',s1:null,s2:null};
   ['s1','s2'].forEach(function(sid){
     var n=snap[sid];
@@ -2015,11 +2035,11 @@ function initApp(){
   });
 
   /* ---------- members tab ---------- */
-  var SEGS=[['all','All 全部'],['tl','TL 组长'],['atl','ATL 副组长'],['box','Offering Box 奉献箱'],['intern','New Interns 新人'],['off','Not this week 本周未排']];
-  var HINTS={off:'Members who are not in this week’s Roster lists.',all:'Everyone on your team. Tap a tag to give someone a role.',tl:'People who can lead a session as Team Leader.',atl:'People who can serve as Assistant Team Leader.',box:'Only these people can be given an Offering Box.',intern:'New interns follow the 6-session training. They tag along with 4–5 duties and never take the Offering Box.'};
-  var PH_ADD={off:'Add a member',all:'Add a member',tl:'Add a TL',atl:'Add an ATL',box:'Add an Offering Box holder',intern:'Add a new intern'};
+  var SEGS=[['all','All 全部'],['tl','TL 组长'],['atl','ATL 副组长'],['box','Offering Box 奉献箱'],['intern','New Interns 新人'],['nog','No gender 未设性别'],['off','Not this week 本周未排']];
+  var HINTS={off:'Members who are not in this week’s Roster lists.',all:'Everyone on your team. Tap a tag to give someone a role.',tl:'People who can lead a session as Team Leader.',atl:'People who can serve as Assistant Team Leader.',box:'Only these people can be given an Offering Box.',nog:'Everyone needs Girl or Boy set (Zone 8 must be a woman). Tap ♀ or ♂.',intern:'New interns follow the 6-session training. They tag along with 4–5 duties and never take the Offering Box.'};
+  var PH_ADD={off:'Add a member',all:'Add a member',tl:'Add a TL',atl:'Add an ATL',box:'Add an Offering Box holder',intern:'Add a new intern',nog:'Add a member'};
   function weekSet(){var o={};parseList($('s1Names').value+','+$('s2Names').value).forEach(function(n){o[norm(n)]=1;});return o;}
-  function inSegW(m,sg,ws){return sg==='all'||(sg==='off'?!ws[norm(m.name)]:(sg==='intern'?!!m.intern:!!m[sg]));}
+  function inSegW(m,sg,ws){return sg==='all'||(sg==='off'?!ws[norm(m.name)]:(sg==='nog'?(!m.intern&&!m.gender):sg==='intern'?!!m.intern:!!m[sg]));}
   function inSeg(m){return inSegW(m,state.seg,weekSet());}
   function renderMembers(){
     $('memSeg').innerHTML=SEGS.map(function(s){
@@ -2034,14 +2054,14 @@ function initApp(){
     if(state.seg==='intern'&&list.length)h+='<div class="m-row"><div class="m-top"><span class="hint" style="margin:0">After each service, move everyone to the next training.</span><button type="button" class="pill" data-act="nextall">Next training +1</button></div></div>';
     if(!list.length)h+='<div class="empty">'+(state.seg==='all'?'No members yet. Add your first name above.':'Nobody here yet. Add a name above.')+'</div>';
     list.forEach(function(m){
-      var all=state.seg==='all'||state.seg==='off';
+      var all=state.seg==='all'||state.seg==='off'||state.seg==='nog';
       h+='<div class="m-row" data-id="'+m.id+'"><div class="m-top">'+(state.editing===m.id?'<input class="m-edit" type="text" value="'+esc(m.name)+'" aria-label="Name" maxlength="60"><span class="m-act"><button type="button" class="pill solid" data-act="save">Save</button><button type="button" class="pill" data-act="cancel">Cancel</button></span></div></div>':'<span class="m-name">'+esc(m.name)+'</span><span class="m-act">');
       if(state.editing===m.id)return h+='';
 
       if(all)h+='<button type="button" class="ic" data-act="edit" aria-label="Edit name">✎</button><button type="button" class="ic" data-act="up" aria-label="Move up">↑</button><button type="button" class="ic" data-act="down" aria-label="Move down">↓</button><button type="button" class="del'+(armed[m.id]?' armed':'')+'" data-act="del">'+(armed[m.id]?'Sure?':'Delete')+'</button>';
       else h+='<button type="button" class="del" data-act="unflag">Remove</button>';
       h+='</span></div>';
-      if(all)h+='<div class="tags">'+[['tl','TL'],['atl','ATL'],['box','Box'],['intern','Intern']].map(function(t){var on=t[0]==='intern'?!!m.intern:!!m[t[0]];return '<button type="button" class="tag'+(t[0]==='intern'?' new':'')+'" data-tag="'+t[0]+'" aria-pressed="'+on+'">'+t[1]+'</button>';}).join('')+'</div>';
+      if(all)h+='<div class="tags">'+[['tl','TL'],['atl','ATL'],['box','Box'],['intern','Intern']].map(function(t){var on=t[0]==='intern'?!!m.intern:!!m[t[0]];return '<button type="button" class="tag'+(t[0]==='intern'?' new':'')+'" data-tag="'+t[0]+'" aria-pressed="'+on+'">'+t[1]+'</button>';}).join('')+(m.intern?'':'<button type="button" class="tag gen" data-gen="F" aria-pressed="'+(m.gender==='F')+'">♀ Girl</button><button type="button" class="tag gen" data-gen="M" aria-pressed="'+(m.gender==='M')+'">♂ Boy</button>')+'</div>';
       if(m.intern&&(all||state.seg==='intern')){
         h+='<div class="int-ctl"><select data-f="g" aria-label="Gender"><option value="F"'+(m.intern.g==='F'?' selected':'')+'>Girl 女</option><option value="M"'+(m.intern.g==='M'?' selected':'')+'>Boy 男</option></select>'+
            '<select data-f="s" aria-label="Training number">'+[1,2,3,4,5,6].map(function(i){return '<option value="'+i+'"'+(m.intern.s===i?' selected':'')+'>Training #'+i+'</option>';}).join('')+'</select></div>';
@@ -2060,7 +2080,7 @@ function initApp(){
       var m=findM(n);
       if(!m){m={id:uid(),name:n,tl:false,atl:false,box:false,intern:null};members.push(m);}
       if(state.seg==='tl')m.tl=true;else if(state.seg==='atl')m.atl=true;else if(state.seg==='box')m.box=true;
-      else if(state.seg==='intern'&&!m.intern)m.intern={g:'F',s:1};
+      else if(state.seg==='intern'&&!m.intern)m.intern={g:m.gender||'F',s:1};
     });
     $('addName').value='';memChanged();toast(names.length===1?names[0]+' added':names.length+' names added');
   });
@@ -2069,9 +2089,10 @@ function initApp(){
     var row=t.closest('[data-id]'),id=row&&row.getAttribute('data-id'),m=members.filter(function(x){return x.id===id;})[0],act=t.getAttribute('data-act');
     if(act==='nextall'){members.forEach(function(x){if(x.intern){['s','s1','s2'].forEach(function(k){if(x.intern[k]&&x.intern[k]<6)x.intern[k]++;});}});memChanged();toast('Interns moved to next training');return;}
     if(!m)return;
+    if(t.hasAttribute('data-gen')){m.gender=m.gender===t.getAttribute('data-gen')?'':t.getAttribute('data-gen');memChanged();return;}
     if(t.hasAttribute('data-tag')){
       var k=t.getAttribute('data-tag');
-      if(k==='intern')m.intern=m.intern?null:{g:'F',s:1};else m[k]=!m[k];
+      if(k==='intern'){if(m.intern){m.gender=m.intern.g;m.intern=null;}else m.intern={g:m.gender||'F',s:1};}else m[k]=!m[k];
       memChanged();return;
     }
     if(act==='edit'){state.editing=id;renderMembers();var ed=document.querySelector('.m-edit');if(ed){ed.focus();ed.select();}return;}
@@ -2108,7 +2129,7 @@ function initApp(){
     var t=e.target;if(t.tagName!=='SELECT')return;
     var row=t.closest('[data-id]'),m=members.filter(function(x){return x.id===row.getAttribute('data-id');})[0];
     if(!m||!m.intern)return;
-    if(t.getAttribute('data-f')==='g')m.intern.g=t.value;else{m.intern.s=parseInt(t.value,10)||1;delete m.intern.s1;delete m.intern.s2;}
+    if(t.getAttribute('data-f')==='g'){m.intern.g=t.value;m.gender=t.value;}else{m.intern.s=parseInt(t.value,10)||1;delete m.intern.s1;delete m.intern.s2;}
     saveMembers();refreshAll();markDirty();
   });
 
@@ -2154,11 +2175,12 @@ function initApp(){
     show(compute(sn),false);persist();saveHist();toast('Option '+(i+1)+' selected'+(had?' · manual edits cleared':''));
   });
   function generate(){
-    var errs=[],snap={newFlags:{s1:{},s2:{}},communion:state.communion,auth:members.filter(function(m){return m.box;}).map(function(m){return m.name;}),seed:state.seed||0,at:Date.now(),date:state.date,s1:null,s2:null};
+    var errs=[],snap={newFlags:{s1:{},s2:{}},communion:state.communion,gender:{},auth:members.filter(function(m){return m.box;}).map(function(m){return m.name;}),seed:state.seed||0,at:Date.now(),date:state.date,s1:null,s2:null};
     [['s1','1st session'],['s2','2nd session']].forEach(function(a){
       var names=parseList($(a[0]+'Names').value);if(!names.length)return;
-      var regs=0;
-      names.forEach(function(n){var m=findM(n);if(m&&m.intern)snap.newFlags[a[0]][norm(n)]={g:m.intern.g,s:itr(m,a[0])};else regs++;});
+      var regs=0,noG=[];
+      names.forEach(function(n){var m=findM(n);if(m&&m.intern){snap.newFlags[a[0]][norm(n)]={g:m.intern.g,s:itr(m,a[0])};snap.gender[norm(n)]=m.intern.g;}else{regs++;if(m&&m.gender)snap.gender[norm(n)]=m.gender;else noG.push(n);}});
+      if(noG.length)errs.push(a[1]+': set Girl or Boy (Members tab → "No gender") for '+noG.slice(0,8).join(', ')+(noG.length>8?' … +'+(noG.length-8):'')+'.');
       if(!regs)errs.push(a[1]+': add at least one regular (non-intern) name.');else snap[a[0]]=names;
     });
     if(!snap.s1&&!snap.s2&&!errs.length)errs.push('Add names for at least one session (use “Choose members” or type them).');
@@ -2373,7 +2395,7 @@ function initApp(){
   }
   function normMembers(ml){
     return (Array.isArray(ml)?ml:[]).filter(function(m){return m&&m.name;}).map(function(m){
-      return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,intern:normIntern(m.intern)};});
+      return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,gender:m.gender==='M'?'M':m.gender==='F'?'F':'',intern:normIntern(m.intern)};});
   }
   function shared(){
     var lg='';try{lg=localStorage.getItem(LKEY)||'';}catch(e){}
@@ -2505,7 +2527,7 @@ function initApp(){
 
   /* ---------- restore ---------- */
   var SEED_NAMES=["Amanda Wee", "Crystal", "Joanne Loh", "Angel", "Boey", "Bonnie", "Candice", "Carina", "Casswen", "Catherine Woo", "Celestina", "Chooi Huang", "Eddie Lim", "Ian Ong", "Jamie", "Jing Jing", "Johnny", "Julie", "Kaidi 凯迪", "KC Wong", "Kellie", "Khim Ooi", "Koay Sim Ai", "Kok Weng", "Wei Lin", "Michael Koay", "Michelle Wong", "Monica Tan", "Pei Ling", "Qian Hui", "Richardphee", "Sean Lee", "Sheen", "Wei Ling", "Wendy", "Xiao Hui", "Yoke Ying", "Yon Kok", "Yvonne Yap", "Joanne Ooi"],SKEY='dumcUsherSeed.v1';
-  try{var mr=localStorage.getItem(MKEY);if(mr){var ml=JSON.parse(mr);if(Array.isArray(ml))members=ml.filter(function(m){return m&&m.name;}).map(function(m){return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,intern:normIntern(m.intern)};});}}catch(e){}
+  try{var mr=localStorage.getItem(MKEY);if(mr){var ml=JSON.parse(mr);if(Array.isArray(ml))members=ml.filter(function(m){return m&&m.name;}).map(function(m){return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,gender:m.gender==='M'?'M':m.gender==='F'?'F':'',intern:normIntern(m.intern)};});}}catch(e){}
   try{if(!localStorage.getItem(SKEY)){var have={};members.forEach(function(m){have[m.name.toLowerCase()]=1;});
     SEED_NAMES.forEach(function(n){if(!have[n.toLowerCase()])members.push({id:uid(),name:n,tl:false,atl:false,box:false,intern:null});});
     localStorage.setItem(SKEY,'1');saveMembers();}}catch(e){}

@@ -598,7 +598,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 20 · 15 Dec 2026</div>
+  <div class="ver">Version 21 · 15 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -618,7 +618,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 20 · 15 Dec 2026</div>
+  <div class="ver">Version 21 · 15 Dec 2026</div>
 </section>
 
 </div>
@@ -1062,6 +1062,96 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     else add('info','Welcome Gifts 迎新礼品 (3, random): '+sl('gifts').map(function(x){return nm(x.p);}).join(' + ')+'.');
   })();
 
+  // ---- Intern takes up a slot instead of shadowing a duty that already has 2 people (Counting, Counting Confirm, Seat Entrance, Front/Back Door, Stage Prayer) ----
+  (function(){
+    var TWO={counting:1,countConfirm:1,seatEntrance:1,frontDoor:1,backDoor:1,stagePrayer:1};
+    for(var ti=T.length-1;ti>=0;ti--){
+      var tt=T[ti];
+      if(!TWO[tt.duty])continue;
+      var cand=S.filter(function(x){return x.duty===tt.duty&&x.p&&!x.trainee&&!isIntern(x.p)&&x.p>=3;});
+      if(cand.length<2)continue;                                  // only when the duty really has its 2 people
+      cand.sort(function(a,b){return cnt(b.p)-cnt(a.p)||b.p-a.p;});
+      var sp=cand[0],was=sp.p;
+      sp.p=tt.p;sp.moved=true;T.splice(ti,1);
+      add('info','🎓 Intern '+nm(sp.p)+' takes a '+DUTY[sp.duty].en+' place (no shadowing); '+nm(was)+' is released from it.');
+    }
+  })();
+  // ---- Short team: an intern fills the empty places of the missing ushers (Main Door 2, Back Door 2, After Prayer #6/#7, Close Inside Belt) ----
+  (function(){
+    if(!ints.length)return;
+    var emp=[];
+    S.forEach(function(x){
+      if(x.p||x.trainee)return;
+      if(x.duty==='afterPrayer'&&(x.l==='#7'||x.l==='#6'))emp.push(x);
+      else if(x.duty==='belt'||x.duty==='mainDoor'||x.duty==='backDoor')emp.push(x);
+    });
+    var rank=function(x){return x.duty==='afterPrayer'?(x.l==='#7'?0:1):x.duty==='belt'?2:x.duty==='mainDoor'?3:4;};
+    emp.sort(function(a,b){return rank(a)-rank(b);});
+    var canTake=function(it,id,plan){
+      var c=plan.concat([id]);
+      if(plan.indexOf(id)>=0)return false;
+      if(c.filter(function(d){return DUTY[d].phase==='end';}).length>1)return false;
+      var pre=c.filter(function(d){return PRE5[d];});
+      if(c.indexOf('downstairs')>=0&&pre.length>1)return false;
+      if(c.indexOf('stairs')>=0&&pre.length>1)return false;
+      if(c.indexOf('mainDoor')>=0&&c.some(function(d){return SEAT[d];}))return false;
+      if(c.indexOf('stairs')>=0&&c.indexOf('afterPrayer')>=0)return false;
+      if(c.indexOf('belt')>=0&&c.indexOf('outside')>=0)return false;
+      if(communion&&id==='afterPrayer')return false;
+      return true;
+    };
+    var turn=0;
+    emp.forEach(function(x){
+      for(var k=0;k<ints.length;k++){
+        var it=ints[(turn+k)%ints.length],plan=it.plan.slice();
+        // make room (keep the intern at 4–5 duties): drop the last random tag-along that is not the training focus
+        var tries=0;
+        while(plan.length>=5&&tries++<6){
+          var di2=-1;for(var q=plan.length-1;q>=0;q--){if(['downstairs','stairs'].indexOf(plan[q])<0&&q>0&&T.some(function(t){return t.p===it.p&&t.duty===plan[q];})){di2=q;break;}}
+          if(di2<0)break;
+          var dd=plan[di2];plan.splice(di2,1);
+        }
+        if(plan.length>=5)continue;
+        if(!canTake(it,x.duty,plan))continue;
+        // commit: remove the dropped tag-alongs from T, then put the intern in the slot
+        it.plan.filter(function(d){return plan.indexOf(d)<0;}).forEach(function(d){
+          var ti=T.findIndex(function(t){return t.p===it.p&&t.duty===d;});if(ti>=0){T.splice(ti,1);}
+        });
+        plan.push(x.duty);it.plan=plan;x.p=it.p;x.moved=true;
+        add('flag','🎓 Short team: intern '+nm(it.p)+' fills '+DUTY[x.duty].en+(x.l?' '+x.l:'')+' (the place of a missing usher).');
+        turn=(turn+k+1)%ints.length;return;
+      }
+    });
+  })();
+  // ---- Main Door must have 2 people: if still empty, take the 2nd Front Seating person (Front Seating runs with 1) ----
+  (function(){
+    var md=sl('mainDoor').filter(function(x){return !x.p;})[0];
+    if(!md)return;
+    var have=sl('mainDoor').map(function(x){return x.p;}).filter(Boolean);
+    var fs=sl('frontSeating').filter(function(x){return x.p&&!isIntern(x.p)&&have.indexOf(x.p)<0&&!S.some(function(y){return y.p===x.p&&(y.duty==='downstairs'||y.duty==='stairs'||y.duty==='backSeating');});});
+    if(fs.length>=2||(fs.length===1&&sl('frontSeating').filter(function(x){return x.p;}).length>=2)){
+      var mv=fs[fs.length-1],q=mv.p;
+      md.p=q;md.moved=true;mv.p=null;S.splice(S.indexOf(mv),1);
+      add('flag','Main Door must have 2 → '+nm(q)+' moves from Front Seating to Main Door (Front Seating runs with 1 person).');
+      syncCards();
+    }
+  })();
+  // ---- Close Inside Belt: if nobody is free, the ATL closes it ----
+  (function(){
+    var bt=sl('belt')[0];
+    if(bt&&!bt.p&&P(2)){bt.p=2;bt.moved=true;add('flag','Close Inside Belt: nobody free → ATL '+nm(2)+' closes it.');}
+  })();
+  // intern's After Worship Prayer place is #8 (or #7 for a second intern), never #1–#6
+  (function(){
+    var apS=S.filter(function(x){return x.duty==='afterPrayer'&&!x.trainee;});
+    var spots=[apS.filter(function(x){return x.l==='#8';})[0],apS.filter(function(x){return x.l==='#7';})[0]].filter(Boolean);
+    for(var ti=T.length-1;ti>=0;ti--){
+      if(T[ti].duty!=='afterPrayer')continue;
+      var sp=spots.shift();if(!sp)continue;                    // no #7/#8 left: stays an extra tag-along
+      var was=sp.p;sp.p=T[ti].p;sp.trainee=true;sp.moved=true;T.splice(ti,1);
+      add('info','🎓 After Prayer '+sp.l+' = intern '+nm(sp.p)+(was?' ('+nm(was)+' is released from this place).':'.'));
+    }
+  })();
   // ---- Rule 5: balance the workload as evenly as possible (regular ushers only; TL/ATL/interns are not part of it) ----
   var MOVABLE=communion?['backDoor','frontDoor','stagePrayer','seatEntrance','mainDoor','backSeating','frontSeating','cardsConfirm','belt','zone8','gifts','babyRoom','counting','countConfirm']:['backDoor','frontDoor','stagePrayer','seatEntrance','mainDoor','downstairs','backSeating','frontSeating','cardsConfirm','belt','zone8','gifts','babyRoom','counting','countConfirm'];
   var bal=range(3,N).filter(function(p){return P(p)&&!isIntern(p);});
@@ -1191,64 +1281,7 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     fix:'Need 3 people who are not at Outside Hall or on Stairs. Add more names.'});
 
   ints.forEach(function(it){counts[it.p-1]=loadOf(T.filter(function(x){return x.p===it.p;}))+gl.filter(function(x){return x.p===it.p;}).length;});
-  // ---- Short team: an intern fills the empty places of the missing ushers (Main Door 2, Back Door 2, After Prayer #6/#7, Close Inside Belt) ----
-  (function(){
-    if(!ints.length)return;
-    var emp=[];
-    S.forEach(function(x){
-      if(x.p||x.trainee)return;
-      if(x.duty==='afterPrayer'&&(x.l==='#7'||x.l==='#6'))emp.push(x);
-      else if(x.duty==='belt'||x.duty==='mainDoor'||x.duty==='backDoor')emp.push(x);
-    });
-    var rank=function(x){return x.duty==='afterPrayer'?(x.l==='#7'?0:1):x.duty==='belt'?2:x.duty==='mainDoor'?3:4;};
-    emp.sort(function(a,b){return rank(a)-rank(b);});
-    var canTake=function(it,id,plan){
-      var c=plan.concat([id]);
-      if(plan.indexOf(id)>=0)return false;
-      if(c.filter(function(d){return DUTY[d].phase==='end';}).length>1)return false;
-      var pre=c.filter(function(d){return PRE5[d];});
-      if(c.indexOf('downstairs')>=0&&pre.length>1)return false;
-      if(c.indexOf('stairs')>=0&&pre.length>1)return false;
-      if(c.indexOf('mainDoor')>=0&&c.some(function(d){return SEAT[d];}))return false;
-      if(c.indexOf('stairs')>=0&&c.indexOf('afterPrayer')>=0)return false;
-      if(c.indexOf('belt')>=0&&c.indexOf('outside')>=0)return false;
-      if(communion&&id==='afterPrayer')return false;
-      return true;
-    };
-    var turn=0;
-    emp.forEach(function(x){
-      for(var k=0;k<ints.length;k++){
-        var it=ints[(turn+k)%ints.length],plan=it.plan.slice();
-        // make room (keep the intern at 4–5 duties): drop the last random tag-along that is not the training focus
-        var tries=0;
-        while(plan.length>=5&&tries++<6){
-          var di2=-1;for(var q=plan.length-1;q>=0;q--){if(['downstairs','stairs'].indexOf(plan[q])<0&&q>0&&T.some(function(t){return t.p===it.p&&t.duty===plan[q];})){di2=q;break;}}
-          if(di2<0)break;
-          var dd=plan[di2];plan.splice(di2,1);
-        }
-        if(plan.length>=5)continue;
-        if(!canTake(it,x.duty,plan))continue;
-        // commit: remove the dropped tag-alongs from T, then put the intern in the slot
-        it.plan.filter(function(d){return plan.indexOf(d)<0;}).forEach(function(d){
-          var ti=T.findIndex(function(t){return t.p===it.p&&t.duty===d;});if(ti>=0){T.splice(ti,1);counts[it.p-1]--;}
-        });
-        plan.push(x.duty);it.plan=plan;x.p=it.p;x.moved=true;counts[it.p-1]++;
-        add('flag','🎓 Short team: intern '+nm(it.p)+' fills '+DUTY[x.duty].en+(x.l?' '+x.l:'')+' (the place of a missing usher).');
-        turn=(turn+k+1)%ints.length;return;
-      }
-    });
-  })();
-  // intern's After Worship Prayer place is #8 (or #7 for a second intern), never #1–#6
-  (function(){
-    var apS=S.filter(function(x){return x.duty==='afterPrayer'&&!x.trainee;});
-    var spots=[apS.filter(function(x){return x.l==='#8';})[0],apS.filter(function(x){return x.l==='#7';})[0]].filter(Boolean);
-    for(var ti=T.length-1;ti>=0;ti--){
-      if(T[ti].duty!=='afterPrayer')continue;
-      var sp=spots.shift();if(!sp)continue;                    // no #7/#8 left: stays an extra tag-along
-      var was=sp.p;sp.p=T[ti].p;sp.trainee=true;sp.moved=true;T.splice(ti,1);if(was&&!isIntern(was)&&counts[was-1]>0)counts[was-1]--;
-      add('info','🎓 After Prayer '+sp.l+' = intern '+nm(sp.p)+(was?' ('+nm(was)+' is released from this place).':'.'));
-    }
-  })();
+  names.forEach(function(n,i){if(n)counts[i]=S.filter(function(x){return x.p===i+1;}).length+T.filter(function(x){return x.p===i+1;}).length;});   // every mark counts
   S.push.apply(S,T);
 
   return {sid:sid,names:names,kinds:kinds,interns:ints,S:S,notes:notes,checks:checks,counts:counts,vacant:vacant,rebalanced:rebalanced,swapped:swapped,communion:communion};

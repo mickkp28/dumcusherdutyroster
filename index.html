@@ -423,6 +423,15 @@ body.viewonly #inputsCard,body.viewonly .genbar,body.viewonly .tabbar,body.viewo
   #toast{bottom:32px;left:calc(50% + 120px)}
   #guide .gc{max-width:480px}
 }
+.sheet-chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.sheet-chips::-webkit-scrollbar{display:none}
+.sheet-chips button{flex:none;min-height:36px;padding:0 13px;border-radius:18px;border:1.5px solid var(--line);font-size:13px;font-weight:700;color:var(--mute);background:transparent}
+.sheet-chips button[aria-pressed="true"]{background:var(--ink,#16203a);color:#fff;border-color:transparent}
+.pick .gd{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:800;margin-right:6px;vertical-align:1px}
+.pick .gd.F{background:#fde4ec;color:#a3163d}.pick .gd.M{background:#dce8ff;color:#1450c0}
+@media (min-width:1024px){
+  #sheet{justify-content:flex-end;align-items:stretch}
+  .sheet-card{height:100vh;max-width:560px;width:560px;border-radius:26px 0 0 26px;box-shadow:-14px 0 50px rgba(10,14,28,.32)}
+}
 @media (min-width:1024px) and (max-width:1279px){#view-roster{grid-template-columns:340px minmax(0,1fr)}}
 @media (min-width:1700px){body{font-size:17px}}
 
@@ -599,7 +608,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 29 · 16 Dec 2026</div>
+  <div class="ver">Version 30 · 16 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -619,7 +628,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 29 · 16 Dec 2026</div>
+  <div class="ver">Version 30 · 16 Dec 2026</div>
 </section>
 
 </div>
@@ -656,6 +665,7 @@ html,:root{color-scheme:light only}
       <button type="button" class="pill" id="sheetAll">All</button>
       <button type="button" class="pill" id="sheetNone">Clear</button>
     </div>
+    <div class="sheet-chips" id="sheetChips" role="group" aria-label="Filter"></div>
     </div>
     <div class="sheet-list"><div id="sheetList"></div><div class="idx" id="sheetIdx" aria-hidden="true"></div></div>
     <div class="sheet-foot"><button type="button" class="btn" id="sheetDone">Done 确定</button></div>
@@ -1976,6 +1986,12 @@ function initApp(){
       '<span class="tile">招待 Ushers <b>'+ush+'</b></span><span class="tile">新人 Interns <b>'+ints+'</b></span>';
     $('sheetDone').textContent=ch.length?'Use '+ch.length+' selected 确定':'Done 确定';
   }
+  function pickF(r){var f=pick.f||'all',m=r.m;
+    if(f==='all')return true;if(f==='sel')return !pick.sel[norm(r.name)];
+    if(!m)return false;if(f==='box')return !!m.box;if(f==='tl')return !!(m.tl||m.atl);if(f==='int')return !!m.intern;return true;}
+  function pickChips(){var C=[['all','All 全部'],['box','Box 奉献箱'],['tl','TL / ATL'],['int','Interns 新人'],['sel','Not selected 未选']];
+    $('sheetChips').innerHTML=C.map(function(c){var n=pick.rows.filter(function(r){var o=pick.f;pick.f=c[0];var k=pickF(r);pick.f=o;return k;}).length;
+      return '<button type="button" data-f="'+c[0]+'" aria-pressed="'+((pick.f||'all')===c[0])+'">'+c[1]+' '+n+'</button>';}).join('');}
   function renderPick(){
     var h='',q=(pick.q||'').trim().toLowerCase(),shown=0;
     if(!pick.rows.length)h='<div class="empty">No members yet. Add names in the Members tab first.</div>';
@@ -1984,9 +2000,10 @@ function initApp(){
     order.forEach(function(i){
       var r=pick.rows[i];
       if(q&&r.name.toLowerCase().indexOf(q)<0)return;
+      if(!pickF(r))return;
       shown++;
       var L=(r.name.trim().charAt(0)||'#').toUpperCase();if(!/[A-Z]/.test(L))L='#';if(letters.indexOf(L)<0)letters.push(L);
-      var on=!!pick.sel[norm(r.name)],m=r.m,bd=[],cls='';
+      var on=!!pick.sel[norm(r.name)],m=r.m,bd=[],cls='',gd=m?(m.intern?m.intern.g:m.gender):'';
       if(m){
         if(m.tl){bd.push('<i class="tl">TL</i>');cls='tl';}
         if(m.atl){bd.push('<i class="atl">ATL</i>');if(!cls)cls='atl';}
@@ -1994,16 +2011,16 @@ function initApp(){
         if(pick.prev){var lw=[];if(pick.prev.box.indexOf(r.name)>=0)lw.push('Box');if(pick.prev.counting.indexOf(r.name)>=0)lw.push('Counting');if(pick.prev.stairs.indexOf(r.name)>=0)lw.push('Stairs');if(lw.length)bd.push('<i class="lw">Last wk: '+lw.join('/')+'</i>');}
         if(m.intern){bd.push('<i class="int">'+(m.intern.g==='M'?'Boy':'Girl')+' intern #'+itr(m,pick.sid)+'</i>');cls='int';}
       } else bd.push('<i>Not in Members</i>');
-      h+='<button type="button" class="pick" data-l="'+L+'" data-i="'+i+'" aria-pressed="'+on+'"><span class="av '+cls+'">'+esc(ini(r.name))+'</span><span class="tx"><b>'+esc(r.name)+'</b>'+(bd.length?'<span class="badges">'+bd.join('')+'</span>':'')+'</span><span class="ck">✓</span></button>';
+      h+='<button type="button" class="pick" data-l="'+L+'" data-i="'+i+'" aria-pressed="'+on+'"><span class="av '+cls+'">'+esc(ini(r.name))+'</span><span class="tx"><b>'+(gd?'<span class="gd '+gd+'">'+(gd==='F'?'♀':'♂')+'</span>':'')+esc(r.name)+'</b>'+(bd.length?'<span class="badges">'+bd.join('')+'</span>':'')+'</span><span class="ck">✓</span></button>';
     });
     if(pick.rows.length&&!shown)h='<div class="empty">No name matches “'+esc(pick.q)+'”.</div>';
-    $('sheetList').innerHTML=h;pickInfo();
+    $('sheetList').innerHTML=h;pickInfo();pickChips();
     $('sheetIdx').innerHTML=letters.length>1?letters.map(function(l){return '<i data-l="'+l+'">'+l+'</i>';}).join(''):'';
     $('sheetSort').textContent=(pick.dir||1)>0?'A → Z':'Z → A';
   }
   function openPick(sid){
     pick.prev=prevServed(state.date);$('sheetS1').hidden=sid!=='s2';
-    pick.sid=sid;pick.rows=pickRows(sid);pick.sel={};pick.conf={};pick.q='';$('sheetSearch').value='';try{pick.dir=parseInt(localStorage.getItem('dumcPickDir'),10)===-1?-1:1;}catch(e){pick.dir=1;}
+    pick.sid=sid;pick.rows=pickRows(sid);pick.sel={};pick.conf={};pick.q='';pick.f='all';$('sheetSearch').value='';try{pick.dir=parseInt(localStorage.getItem('dumcPickDir'),10)===-1?-1:1;}catch(e){pick.dir=1;}
     parseList($(sid+'Names').value).forEach(function(n){pick.sel[norm(n)]=true;pick.conf[norm(n)]=true;});
     $('sheetTitle').textContent=(sid==='s1'?'1st Session 第一堂':'2nd Session 第二堂');
     renderPick();$('sheet').hidden=false;document.body.style.overflow='hidden';
@@ -2032,6 +2049,7 @@ function initApp(){
     idx.addEventListener('pointermove',function(e){if(down)at(e);});
     idx.addEventListener('pointerup',function(){down=false;});idx.addEventListener('pointercancel',function(){down=false;});
   })();
+  $('sheetChips').addEventListener('click',function(e){var b=e.target.closest('button[data-f]');if(!b)return;pick.f=b.getAttribute('data-f');renderPick();$('sheetList').scrollTop=0;});
   $('sheetSearch').addEventListener('input',function(){pick.q=$('sheetSearch').value;renderPick();});
   function pickSet(names){pick.sel={};names.forEach(function(n){pick.sel[norm(n)]=true;});
     names.forEach(function(n){if(!pick.rows.some(function(r){return norm(r.name)===norm(n);}))pick.rows.push({name:n,m:findM(n)});});renderPick();}

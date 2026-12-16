@@ -394,7 +394,7 @@ body.viewonly #inputsCard,body.viewonly .genbar,body.viewonly .tabbar,body.viewo
   body.wide #view-roster{grid-template-columns:minmax(0,1fr)}
   body.wide #inputsCard{display:none}body.wide #out,body.wide #histCard{grid-column:1}
   #app.noresult #view-roster,#view-roster.noout{grid-template-columns:420px minmax(0,1fr)}
-  #view-roster[hidden],#view-members[hidden]{display:none!important}
+  #view-roster[hidden],#view-members[hidden],#view-history[hidden]{display:none!important}
   .only-desk{display:inline-flex!important;margin:0 0 10px}
   #optBox{margin:0 0 10px}#optBox small{display:block;margin:6px 4px 0;color:var(--mute);font-size:13px;line-height:1.4}
   #shuffleBtn{width:auto;display:inline-flex;min-height:44px;margin:0 0 10px}#shuffleBtn[hidden]{display:none}
@@ -536,6 +536,84 @@ details.peek summary::-webkit-details-marker{display:none}details.peek summary::
 :root:not([data-theme="dark"]) .btn.sec{background:#fffdfb}
 :root:not([data-theme="dark"]) .pill.solid,:root .pill.solid{background:linear-gradient(180deg,#4a98ff,#2f7cf6);color:#fff}
 html,:root{color-scheme:light only}
+
+/* ================= DESIGN B: flat workspace (top bar, setup column, clean tables) ================= */
+:root{--bg:#f4f6fb;--ink:#16203a;--mute:#51607a;--faint:#7b879c;--line:#dde3ee;--field:#f4f6fb;--chip:#eef2fa;--chip2:#eef2fa;--off:#d5dbe8;
+  --glass:#fff;--glass-solid:#fff;--glass-b:#dde3ee;--bar:#fff;--shadow:none;--spec:none;--acc:#1450c0;--acc2:#1450c0;--acc-soft:#e8efff;--seg-on:#fff;--r:14px}
+:root:not([data-theme="dark"]) body,body{background:var(--bg)}
+.blobs{display:none!important}
+.glass,:root:not([data-theme="dark"]) .glass{background:#fff;border:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:14px}
+.group,:root:not([data-theme="dark"]) .group{border-radius:14px;padding:16px;animation:none}
+button:active{transform:none}
+.lt h1{font-size:26px;letter-spacing:-.02em}
+.lt h1 span{font-size:.62em}
+.btn,.btn:not(.sec):not(.ghost){border-radius:12px;background:var(--acc);box-shadow:none;color:#fff}
+:root:not([data-theme="dark"]) .btn.sec,.btn.sec{background:#fff;border:1.5px solid #b9c3d6;color:#33415c;box-shadow:none;border-radius:12px}
+.btn.ghost{border-radius:12px}
+.pill,:root:not([data-theme="dark"]) .pill{background:var(--acc-soft);color:var(--acc);box-shadow:none;border-radius:10px;font-weight:700}
+.pill.solid,:root .pill.solid{background:var(--acc);color:#fff;box-shadow:none}
+.seg,:root:not([data-theme="dark"]) .seg{background:#e6eaf3;box-shadow:none;border-radius:12px}
+.seg button{border-radius:9px}
+.seg button[aria-pressed="true"],:root:not([data-theme="dark"]) .seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 3px rgba(22,32,58,.15);color:var(--ink)}
+.datein,textarea,input[type=text],input[type=search]{border-radius:10px}
+.tablewrap,.wc,.pp{border-radius:12px;background:#fff;box-shadow:none;border:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
+.remarks{border-radius:12px}
+.sumline .tg{box-shadow:none;background:var(--chip);border-radius:8px}
+.sheet-card,:root:not([data-theme="dark"]) .sheet-card{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:20px 20px 0 0}
+.sheet-top,:root:not([data-theme="dark"]) .sheet-top{background:#fff;box-shadow:none;border:0;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:0}
+.sheet-list,:root:not([data-theme="dark"]) .sheet-list{background:#fff;border:0;border-radius:0}
+.pick[aria-pressed="true"]{background:#eef3ff}
+.sheet-bg{background:rgba(22,32,58,.45);-webkit-backdrop-filter:none;backdrop-filter:none}
+#guide .gc{border-radius:20px;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 20px 60px rgba(22,32,58,.3)}
+#toast{border-radius:12px;background:#16203a;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.genbar.glass,.genbar{border-radius:14px;background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:8px 8px 8px 16px}
+.genbar .btn{border-radius:12px;min-height:50px}
+/* top bar + tabs: mobile */
+.brand{position:sticky;top:0;margin:0 -16px;padding:10px 16px;border-radius:0;background:#fff;border:0;border-bottom:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.logo{min-width:38px;height:38px;border-radius:10px}.logo img{height:38px}
+.tabbar,:root:not([data-theme="dark"]) .tabbar{left:0;right:0;bottom:0;max-width:none;margin:0;border-radius:0;border:0;border-top:1px solid var(--line);background:#fff;box-shadow:none;grid-template-columns:repeat(3,1fr);padding:6px 16px max(8px,env(safe-area-inset-bottom,0px));gap:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tabbar::before,:root:not([data-theme="dark"]) .tabbar::before{display:none}
+.tabbar button{border-radius:0;font-size:12px;font-weight:600;position:relative;padding:10px 4px 4px}
+.tabbar button[aria-current="page"]{background:none;color:var(--acc);font-weight:800;box-shadow:none}
+.tabbar button[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:var(--acc)}
+.tabbar button svg{width:22px;height:22px}
+@media (min-width:1024px){
+  body{padding:60px 0 0 0}
+  #app{padding:0 24px 48px}
+  .brand{position:fixed;left:0;right:0;top:0;bottom:auto;width:auto;height:60px;margin:0;padding:0 24px;flex-wrap:nowrap;align-content:center;align-items:center;gap:14px;background:#fff;border:0;border-bottom:1px solid var(--line);z-index:40}
+  .brand .bn{flex:1}.brand .bn b{font-size:17px;font-weight:800}
+  .brand .tools{position:static;order:3;margin:0;width:auto;left:auto;right:auto;bottom:auto}
+  .brand .tools .pill{flex:none;min-width:44px}
+  .tabbar,:root:not([data-theme="dark"]) .tabbar{position:fixed;top:11px;left:auto;right:150px;bottom:auto;width:auto;height:38px;z-index:41;display:flex;flex-direction:row;gap:4px;padding:4px;background:#e6eaf3;border:0;border-radius:12px}
+  .tabbar button{flex-direction:row;gap:8px;padding:0 16px;min-height:30px;border-radius:9px;font-size:13px;font-weight:700;justify-content:center}
+  .tabbar button svg{display:none}
+  .tabbar button[aria-current="page"]{background:#fff;box-shadow:0 1px 3px rgba(22,32,58,.15);color:var(--ink)}
+  .tabbar button[aria-current="page"]::before{display:none}
+  #view-roster,#app.noresult #view-roster,#view-roster.noout{grid-template-columns:300px minmax(0,1fr);column-gap:24px}
+  .genbar,.genbar.glass{display:flex;flex-direction:column-reverse;align-items:stretch;gap:10px;padding:12px;margin:8px 0 0;min-width:0}.genbar .btn{width:100%;min-height:54px;font-size:17px}.genbar .cw{justify-content:space-between;width:100%}
+  #inputsCard{top:76px;max-height:calc(100vh - 92px);overflow-x:hidden;padding:0}
+  #inputsCard .group,#inputsCard .row>div,.sumline{min-width:0}.sumline .tg{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .week .row b{font-size:14px}.datein{max-width:140px}
+  .lt{padding:18px 0 10px}
+  #view-members{grid-template-columns:minmax(0,1fr) 320px}
+  #view-members>.group:nth-of-type(2){top:76px}
+  #view-history{max-width:900px}
+  #toast{left:50%}
+  #out{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  #out>*{flex:0 0 100%;margin:0!important;min-width:0}
+  #panelToggle{display:none!important}
+  #optBox{order:1;flex:0 0 auto}#optBox small{display:none}
+  #shuffleBtn{order:2;flex:0 0 auto;min-height:38px;font-size:13px;padding:0 14px;border-radius:10px}
+  #vseg{order:3;flex:0 0 auto}
+  .actions{order:4;display:flex;flex:1 1 auto;justify-content:flex-end;gap:8px}.actions .btn{width:auto;min-height:38px;font-size:13px;padding:0 14px;border-radius:10px}
+  #shareRow{order:5}#tabs{order:6}#panels{order:7}#dirty,#banner{order:0}#copyFallback{order:8}
+  .sheet-card{border-radius:0;height:100vh;box-shadow:-14px 0 50px rgba(22,32,58,.28)}
+}
+:root:not([data-theme="dark"]) .stickbar{background:#fff;box-shadow:none}:root:not([data-theme="dark"]) #memSeg{background:#e6eaf3;border-radius:12px;box-shadow:none}
+@media (max-width:1023px){
+  .brand .bn small{display:none}
+  .brand{margin:0 -16px}
+}
 </style>
 </head>
 <body>
@@ -606,9 +684,15 @@ html,:root{color-scheme:light only}
     <div id="panels"></div>
   </section>
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
-  <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 30 · 16 Dec 2026</div>
+  <div class="ver">Version 31 · 16 Dec 2026</div>
+</section>
+
+<section id="view-history" class="view" hidden>
+  <header class="lt"><h1>History<span>历史</span></h1><p>Past rosters saved on this device. 往期排班</p></header>
+  <details class="group glass hist" id="histCard" open><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
+  <div class="foot">Saved on this device. No login, no server.</div>
+  <div class="ver">Version 31 · 16 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -628,7 +712,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 30 · 16 Dec 2026</div>
+  <div class="ver">Version 31 · 16 Dec 2026</div>
 </section>
 
 </div>
@@ -636,6 +720,7 @@ html,:root{color-scheme:light only}
 <nav class="tabbar glass" aria-label="Main">
   <button type="button" data-view="roster" aria-current="page"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4.5h6v2.5H9z"/><path d="M8.5 12h7M8.5 16h5"/></svg>Roster 排班</button>
   <button type="button" data-view="members"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3.5 19c.5-3.4 2.6-5 5.5-5s5 1.6 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.5 14.2c2.4.1 3.8 1.4 4.2 4"/></svg>Members 成员</button>
+  <button type="button" data-view="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>History 历史</button>
 </nav>
 
 <div id="intPrompt" hidden>
@@ -1886,10 +1971,10 @@ function initApp(){
   /* ---------- navigation ---------- */
   function showView(v){
     state.view=v;
-    $('view-roster').hidden=v!=='roster';$('view-members').hidden=v!=='members';
+    $('view-roster').hidden=v!=='roster';$('view-members').hidden=v!=='members';$('view-history').hidden=v!=='history';
     document.querySelectorAll('.tabbar button').forEach(function(b){if(b.getAttribute('data-view')===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     window.scrollTo(0,0);persist();
-    var tb=document.querySelector('.tabbar');if(tb)tb.style.setProperty('--i',v==='members'?1:0);
+    var tb=document.querySelector('.tabbar');if(tb)tb.style.setProperty('--i',v==='members'?1:v==='history'?2:0);
   }
   document.querySelectorAll('.tabbar button').forEach(function(b){b.addEventListener('click',function(){showView(b.getAttribute('data-view'));});});
   document.addEventListener('click',function(e){var g=e.target.closest('[data-goto]');if(g)showView(g.getAttribute('data-goto'));});
@@ -2228,7 +2313,6 @@ function initApp(){
     UIX.prev={};UIX.stack={};UIX.hl=0;
     buildOptions(snap);
     state.last=snap;state.seed=snap.seed;show(compute(snap),true);persist();saveHist();updateDate();
-    if(DESK.matches&&!document.body.classList.contains('wide'))setWide(true,true);
   }
   function show(res,scroll){
     state.result=res;

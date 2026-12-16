@@ -599,7 +599,7 @@ html,:root{color-scheme:light only}
   <div class="emptypane glass" id="emptyPane"><b>Your roster will appear here 排班表</b><ol><li>Pick the service date and choose members for each session.</li><li>Set Communion if it is a Communion week.</li><li>Press Generate (or Ctrl/⌘ + Enter).</li></ol><small>Then copy, send to WhatsApp, or save as Excel or PDF.</small></div>
   <details class="group glass hist" id="histCard"><summary><h2>Past rosters<span>往期排班</span></h2></summary><div id="histList"></div></details>
   <div class="foot">Saved on this device. No login, no server.</div>
-  <div class="ver">Version 28 · 16 Dec 2026</div>
+  <div class="ver">Version 29 · 16 Dec 2026</div>
 </section>
 
 <section id="view-members" class="view" hidden>
@@ -619,7 +619,7 @@ html,:root{color-scheme:light only}
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill solid" id="logoPick">Choose image</button><button type="button" class="pill" id="logoReset">Use default</button></div>
   </section>
   <div class="foot">Lists and logo are saved on this device.</div>
-  <div class="ver">Version 28 · 16 Dec 2026</div>
+  <div class="ver">Version 29 · 16 Dec 2026</div>
 </section>
 
 </div>
@@ -1234,6 +1234,18 @@ function generateSession(raw,flags,auth,communion,seed,sid,pseed){
     if(!c)c=range(3,N).filter(function(q){var it=ints.filter(function(z){return z.p===q;})[0];return !!P(q)&&isIntern(q)&&gOf(q)==='F'&&!busy(q,'announce')&&it&&it.plan.length<5&&it.plan.indexOf('zone8')<0;})[0];
     if(c){z.p=c;z.moved=true;add('flag','Zone 8 must be a woman → '+nm(c)+(was?' replaces '+nm(was):'')+'.');}
     else add('warn','Zone 8 must be a woman but no woman is free'+(was?' — '+nm(was)+' is kept':'')+'.');
+  })();
+  // ---- Main Door: 1 boy + 1 girl, or 2 girls — never 2 boys ----
+  (function(){
+    var gOf=function(q){return isIntern(q)?((ints.filter(function(it){return it.p===q;})[0]||{}).g||''):(GEN[norm(P(q)||'')]||'');};
+    var md=sl('mainDoor').filter(function(x){return x.p;});
+    if(md.length<2||!md.every(function(x){return gOf(x.p)==='M';}))return;
+    var seat=sl('frontSeating').concat(sl('backSeating')).filter(function(x){return x.p&&!isIntern(x.p)&&gOf(x.p)==='F'&&!md.some(function(m){return m.p===x.p;});});
+    if(!seat.length){add('warn','Main Door has 2 men and nobody can be swapped in — please adjust by hand.');return;}
+    var m1=md[md.length-1],f1=seat[0],pm=m1.p,pf=f1.p;
+    m1.p=pf;f1.p=pm;m1.moved=f1.moved=true;
+    add('flag','Main Door cannot be 2 men → '+nm(pf)+' takes Main Door, '+nm(pm)+' takes '+DUTY[f1.duty].en+'.');
+    syncCards();
   })();
   /* ---------------- AUTO-CHECKS (regular team only) ---------------- */
   var checks=[];
@@ -2534,7 +2546,7 @@ function initApp(){
   try{new MutationObserver(function(){if(langBusy||langQ||LANG==='both')return;langQ=true;requestAnimationFrame(function(){langQ=false;applyLang();});}).observe(document.body,{childList:true,subtree:true,characterData:true});}catch(e){}
 
   /* ---------- restore ---------- */
-  var SEED_NAMES=["Khoo Kian Leong", "Jess Ling", "Amanda Wee", "Crystal", "Joanne Loh", "Angel", "Boey", "Bonnie", "Candice", "Carina", "Casswen", "Catherine Woo", "Celestina", "Chooi Huang", "Eddie Lim", "Ian Ong", "Jamie", "Jing Jing", "Johnny", "Julie", "Kaidi 凯迪", "KC Wong", "Kellie", "Khim Ooi", "Koay Sim Ai", "Kok Weng", "Wei Ling", "Michael Koay", "Michelle Wong", "Monica Tan", "Pei Ling", "Qian Hui", "Richard", "Sean Lee", "Sheen", "Wei Ling", "Wendy", "Xiao Hui", "Yoke Ying", "Yon Kok", "Yvonne Yap", "Joanne Ooi"],SKEY='dumcUsherSeed.v1';
+  var SEED_NAMES=["Khoo Kian Leong", "Jess Ling", "Amanda Wee", "Crystal", "Joanne Loh", "Angel", "Boey", "Bonnie", "Candice", "Carina", "Casswen", "Catherine Woo", "Celestina", "Chooi Huang", "Eddie Lim", "Ian Ong", "Jamie", "Jing Jing", "Johnny", "Julie", "Kaidi 凯迪", "KC Wong", "Kellie", "Khim Ooi", "Koay Sim Ai", "Kok Weng", "Wei Ling", "Michael Koay", "Michelle Wong", "Monica Tan", "Pei Ling", "Qian Hui", "Richard", "Sean Lee", "Sheen", "Wendy", "Xiao Hui", "Yoke Ying", "Yon Kok", "Yvonne Yap", "Joanne Ooi"],SKEY='dumcUsherSeed.v1';
   try{var mr=localStorage.getItem(MKEY);if(mr){var ml=JSON.parse(mr);if(Array.isArray(ml))members=ml.filter(function(m){return m&&m.name;}).map(function(m){return {id:m.id||uid(),name:String(m.name),tl:!!m.tl,atl:!!m.atl,box:!!m.box,gender:m.gender==='M'?'M':m.gender==='F'?'F':'',intern:normIntern(m.intern)};});}}catch(e){}
   try{if(!localStorage.getItem(SKEY)){var have={};members.forEach(function(m){have[m.name.toLowerCase()]=1;});
     SEED_NAMES.forEach(function(n){if(!have[n.toLowerCase()])members.push({id:uid(),name:n,tl:false,atl:false,box:false,intern:null});});
